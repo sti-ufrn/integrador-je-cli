@@ -157,10 +157,10 @@ class PostgresAcademicSourceIT {
                 source(
                         STUDENTS
                                 + " WHERE CAST(:students_since AS timestamp) IS NULL"
-                                + " OR 'id-1' IN (:pending_student_ids)",
+                                + " OR 'id''1' IN (:pending_student_ids)",
                         ENROLLMENTS + " WHERE CAST(:enrollments_since AS timestamp) IS NULL");
         var cutoff = Instant.parse("2026-01-01T00:00:00Z");
-        var window = new SourceWindow(cutoff, cutoff, cutoff, List.of("id-1"), List.of());
+        var window = new SourceWindow(cutoff, cutoff, cutoff, List.of("outro", "id'1"), List.of());
         List<AcademicRecord> rows = new ArrayList<>();
         assertThatThrownBy(() -> source.extract(rows::add))
                 .isInstanceOf(OperationException.class)

@@ -155,7 +155,7 @@ public final class FileExecutionStore implements ExecutionStore {
                 files.sync(root);
                 Path prepared =
                         Files.createTempDirectory(
-                                staging, manifest.id() + "-", files.permissions(staging, true));
+                                staging, "run-", files.permissions(staging, true));
                 writeState(prepared, manifest);
                 Files.move(prepared, directory, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
                 files.sync(java.util.Objects.requireNonNull(directory.getParent()));

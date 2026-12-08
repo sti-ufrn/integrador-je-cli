@@ -32,12 +32,6 @@
 set -euf
 [ "${MVNW_VERBOSE-}" != debug ] || set -x
 
-# Evita que builds simultâneos removam artefatos usados por outro processo.
-if [ "${INTEGRADOR_JE_MAVEN_GUARD_PID-}" != "$$" ]; then
-  PROJECT_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
-  exec python3 "$PROJECT_ROOT/scripts/quality/build_lock.py" -- "$PROJECT_ROOT/mvnw" "$@"
-fi
-
 # OS specific support.
 native_path() { printf %s\\n "$1"; }
 case "$(uname)" in
