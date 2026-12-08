@@ -6,6 +6,17 @@ e as versões seguem o [Versionamento Semântico 2.0.0](https://semver.org/lang/
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-08
+
+### Corrigido
+
+- A validação de nomes e a leitura de listas textuais de códigos de deficiência
+  passaram a conferir cada componente separadamente. Os formatos aceitos e o
+  tratamento de valores inválidos permanecem compatíveis com a v1.0.0.
+- No Windows, o CLI usa o utilitário de permissões do próprio sistema ao criar
+  o histórico, inclusive quando o caminho da instalação contém espaços. A pasta
+  temporária usada ao salvar uma execução recebe um nome gerado localmente.
+
 ## [1.0.0] - 2026-12-08
 
 ### Adicionado
@@ -44,5 +55,6 @@ e as versões seguem o [Versionamento Semântico 2.0.0](https://semver.org/lang/
   dados corrigidos na origem, um novo `run` relê as consultas.
   [Regras de envio e retomada](docs/submission-and-reconciliation.md).
 
-[Unreleased]: https://github.com/sti-ufrn/integrador-je-cli/compare/v1.0.0...develop
+[Unreleased]: https://github.com/sti-ufrn/integrador-je-cli/compare/v1.0.1...develop
+[1.0.1]: https://github.com/sti-ufrn/integrador-je-cli/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/sti-ufrn/integrador-je-cli/releases/tag/v1.0.0
