@@ -177,25 +177,13 @@ public final class JdbcAcademicSource implements AcademicSource {
 
     @Override
     public void extract(SourceWindow window, Consumer<AcademicRecord> sink) {
-        extract(window, sink, java.util.List.of(Endpoint.STUDENTS, Endpoint.ENROLLMENTS));
-    }
-
-    @Override
-    public void extractEnrollmentsFirst(SourceWindow window, Consumer<AcademicRecord> sink) {
-        extract(window, sink, java.util.List.of(Endpoint.ENROLLMENTS, Endpoint.STUDENTS));
-    }
-
-    private void extract(
-            SourceWindow window,
-            Consumer<AcademicRecord> sink,
-            java.util.List<Endpoint> endpoints) {
         try {
             jdbc.execute(
                     (ConnectionCallback<Void>)
                             connection -> {
                                 dialect.beginSnapshot(connection, settings.timeoutSeconds());
                                 try {
-                                    for (Endpoint endpoint : endpoints) {
+                                    for (Endpoint endpoint : Endpoint.values()) {
                                         extractEndpoint(connection, endpoint, window, sink);
                                     }
                                 } finally {

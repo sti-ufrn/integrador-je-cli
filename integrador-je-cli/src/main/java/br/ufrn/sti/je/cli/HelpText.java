@@ -11,8 +11,7 @@ final class HelpText {
                     + "\n"
                     + BuildInfo.get("institution")
                     + " (UFRN)\nSuperintendência de Tecnologia da Informação (STI)";
-    static final Set<String> COMMANDS =
-            Set.of("run", "validate", "resume", "report", "resolve", "close");
+    static final Set<String> COMMANDS = Set.of("run", "validate", "resume", "report");
     static final String TEXT =
             """
             Uso: integrador-je <comando> [opções]
@@ -28,8 +27,7 @@ final class HelpText {
 
             Recuperação
               O relatório indica o comando e preenche os IDs quando há uma pendência.
-              resume              Retomar um envio interrompido ou reler pendências incrementais.
-              help advanced       Consultar as opções avançadas de recuperação.
+              resume              Retomar um envio interrompido.
 
             Ajuda e opções
               <comando> --help    Ver a sintaxe e as opções do comando.
@@ -51,13 +49,6 @@ final class HelpText {
     }
 
     static boolean printIfRequested(String[] args, PrintStream out) {
-        if (java.util.Arrays.equals(args, new String[] {"help", "advanced"})) {
-            header(out);
-            out.println("Recuperação avançada");
-            out.print(commandHelpText("resolve"));
-            out.print(commandHelpText("close"));
-            return true;
-        }
         if (commandHelp(args)) {
             String command = args[0].equals("help") ? args[1] : args[0];
             header(out);
@@ -97,7 +88,7 @@ final class HelpText {
                             Comece com run --dry-run. Corrija as ocorrências na origem e repita a validação.
                             Com autorização, run relê os dados e envia estudantes antes das matrículas.
                             Na carga completa em homologação do MEC, os inválidos ficam em pending.csv.
-                            Uma nova carga pode reenviar dados e preserva as anteriores em aberto.
+                            Uma nova carga relê a origem e preserva o histórico das anteriores.
                             --dry-run prepara e valida sem autenticar ou enviar ao JE.
                             --verbose mostra progresso sanitizado em stderr.
                             --format seleciona o relatório apresentado em stdout.
@@ -113,32 +104,14 @@ final class HelpText {
                     case "resume" ->
                             """
                             Uso: integrador-je resume --run-id <uuid> [--verbose] [--format text|markdown|json]
-                            Na carga completa, envia os lotes pendentes já preparados, sem reler a origem.
-                            No modo incremental, relê as pendências da execução mais recente.
-                            Na homologação do MEC, com todos os estudantes aceitos, lotes incertos
-                            permitem seguir só com matrículas nunca tentadas, com pausa entre envios.
-                            Para repetir um lote incerto na mesma execução, concilie-o antes.
+                            Retoma os lotes preparados após uma interrupção técnica.
+                            Preserva aceites e incertezas. Matrículas exigem aceite do titular.
+                            Após corrigir a origem, use run --dry-run e uma nova carga.
                             """;
                     case "report" ->
                             """
                             Uso: integrador-je report --run-id <uuid> [--format text|markdown|json]
                             Apresenta o relatório da execução sem acessar a origem ou o JE.
-                            """;
-                    case "resolve" ->
-                            """
-                            Uso: integrador-je resolve --run-id <uuid> --batch-id <id>
-                                 --decision accepted|not-applied --operator <referência> --evidence <referência>
-                            Opção avançada. Registra a conferência externa de um lote incerto, sem enviar dados.
-                            accepted confirma o recebimento. not-applied permite nova tentativa explícita.
-                            Não informe dados pessoais ou credenciais nas referências.
-                            """;
-                    case "close" ->
-                            """
-                            Uso: integrador-je close --run-id <uuid> --reason <motivo>
-                            Opção avançada. Encerra a execução após a reconciliação de resultados incertos.
-                            Preserva o histórico e impede a retomada de uma carga desatualizada.
-                            Pendências incrementais permanecem para o próximo run.
-                            Não informe dados pessoais ou credenciais no motivo.
                             """;
                     default -> throw new IllegalArgumentException();
                 };

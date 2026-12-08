@@ -42,7 +42,7 @@ class IncrementalIntegrationTest {
                     source, destination, store, new RecordValidator(clock), clock, settings);
 
     @Test
-    void retriesOnlyRejectedIdsWithFreshDataAndKeepsTheOriginalCutoff() {
+    void newCycleReadsCorrectionsAndKeepsTheOriginalHistory() {
         source.rows.add(
                 new AcademicRecord(
                         Endpoint.STUDENTS, IntegrationServiceTest.student().values(), "student-1"));
@@ -66,7 +66,7 @@ class IncrementalIntegrationTest {
                         BatchState.REJECTED,
                         BatchState.ACCEPTED);
         assertThat(RecoveryGuidance.next(first))
-                .contains("mais recente", "./integrador-je resume --run-id " + first.id())
+                .contains("run --dry-run")
                 .doesNotContain("./integrador-je close");
         var firstCutoff = first.syncState().cutoffs();
         var updated = new HashMap<>(source.rows.get(2).values());
@@ -74,8 +74,13 @@ class IncrementalIntegrationTest {
         source.rows.set(2, new AcademicRecord(Endpoint.ENROLLMENTS, updated, "enrollment-2"));
         destination.outcomes.clear();
         destination.sent.clear();
+        source.rows.removeIf(
+                row ->
+                        row.endpoint() == Endpoint.ENROLLMENTS
+                                && !List.of("enrollment-2", "enrollment-4")
+                                        .contains(row.sourceReference()));
 
-        var resumed = service.resume(first.id());
+        var resumed = service.run(false);
 
         assertThat(resumed.phase()).isEqualTo(RunPhase.COMPLETED);
         assertThat(resumed.syncState().cutoffs()).isEqualTo(firstCutoff);
@@ -87,17 +92,82 @@ class IncrementalIntegrationTest {
     }
 
     @Test
-    void anUncertainResultBlocksTheNextCycle() {
+    void anUncertainReferenceIsHeldAcrossCyclesWhileIndependentRecordsProceed() {
         source.rows.add(
                 new AcademicRecord(
                         Endpoint.STUDENTS, IntegrationServiceTest.student().values(), "student-1"));
         destination.next = BatchState.UNCERTAIN;
         var first = service.run(false);
         assertThat(first.phase()).isEqualTo(RunPhase.UNCERTAIN);
-        assertThatThrownBy(() -> service.run(false))
-                .isInstanceOf(OperationException.class)
-                .hasMessageContaining("incerto");
-        assertThat(destination.sent).hasSize(1);
+        var independent = new HashMap<>(IntegrationServiceTest.student().values());
+        independent.put("cpfEstudante", "12345678909");
+        source.rows.add(new AcademicRecord(Endpoint.STUDENTS, independent, "student-2"));
+        source.rows.add(
+                new AcademicRecord(
+                        Endpoint.ENROLLMENTS,
+                        IntegrationServiceTest.enrollment().values(),
+                        "enrollment-1"));
+        destination.next = BatchState.ACCEPTED;
+        for (int i = 0; i < 2; i++) {
+            var next = service.run(false);
+            assertThat(next.notices())
+                    .anyMatch(
+                            n ->
+                                    n.code().equals("PREVIOUS_UNCONFIRMED")
+                                            && n.message().contains(first.id()));
+            assertThat(next.notices())
+                    .filteredOn(n -> n.code().equals("PREVIOUS_UNCONFIRMED"))
+                    .hasSize(2);
+            assertThat(RecoveryGuidance.next(next)).contains("chamado");
+            assertThat(br.ufrn.sti.je.application.query.ExecutionReport.from(next).outcome())
+                    .contains("registros retidos");
+            assertThat(next.batches()).hasSize(1);
+            assertThat(
+                            store.payload(next.id(), next.batches().getFirst())
+                                    .getFirst()
+                                    .sourceReference())
+                    .isEqualTo("student-2");
+        }
+        assertThat(destination.sent).hasSize(3);
+    }
+
+    @Test
+    void resumesPreparedIncrementalSnapshotAfterAuthenticationInterruption() {
+        source.rows.add(
+                new AcademicRecord(
+                        Endpoint.STUDENTS, IntegrationServiceTest.student().values(), "student-1"));
+        source.rows.add(
+                new AcademicRecord(
+                        Endpoint.ENROLLMENTS,
+                        IntegrationServiceTest.enrollment().values(),
+                        "enrollment-1"));
+        destination.failAuthentication = true;
+        var first = service.run(false);
+        source.rows.clear();
+        destination.failAuthentication = false;
+        var resumed = service.resume(first.id());
+        assertThat(resumed.id()).isEqualTo(first.id());
+        assertThat(resumed.phase()).isEqualTo(RunPhase.COMPLETED);
+        assertThat(destination.sent).containsExactly(Endpoint.STUDENTS, Endpoint.ENROLLMENTS);
+    }
+
+    @Test
+    void holdsAnUncertainEnrollmentByItsStableReferenceEvenWhenTheBusinessKeyChanges() {
+        source.rows.add(
+                new AcademicRecord(
+                        Endpoint.STUDENTS, IntegrationServiceTest.student().values(), "s"));
+        source.rows.add(
+                new AcademicRecord(
+                        Endpoint.ENROLLMENTS, IntegrationServiceTest.enrollment().values(), "e"));
+        destination.outcomes.put(2, BatchState.UNCERTAIN);
+        var first = service.run(false);
+        var changed = new HashMap<>(IntegrationServiceTest.enrollment().values());
+        changed.put("identificadorMatricula", "corrigida");
+        source.rows.set(1, new AcademicRecord(Endpoint.ENROLLMENTS, changed, "e"));
+        var fresh = service.run(false);
+        assertThat(fresh.batches()).hasSize(1);
+        assertThat(fresh.notices())
+                .anyMatch(n -> n.message().contains(first.id() + "/matriculas-2"));
     }
 
     @Test
@@ -123,22 +193,21 @@ class IncrementalIntegrationTest {
                         IntegrationServiceTest.student().values(),
                         "student-invalid"));
         destination.sent.clear();
-        var resumed = service.resume(first.id());
+        source.rows.remove(1);
+        var resumed = service.run(false);
         assertThat(resumed.phase()).isEqualTo(RunPhase.COMPLETED);
         assertThat(destination.sent).containsExactly(Endpoint.STUDENTS);
     }
 
     @Test
-    void interruptedPostRequiresReconciliationBeforeAnyNewCycle() {
+    void interruptedPostIsHeldEvenWhenReturnedAgain() {
         source.rows.add(
                 new AcademicRecord(
                         Endpoint.STUDENTS, IntegrationServiceTest.student().values(), "student-1"));
         destination.crash = true;
         assertThatThrownBy(() -> service.run(false))
                 .isInstanceOf(IntegrationServiceTest.SimulatedCrash.class);
-        assertThatThrownBy(() -> service.run(false))
-                .isInstanceOf(OperationException.class)
-                .hasMessageContaining("incerto");
+        assertThat(service.run(false).batches()).isEmpty();
         assertThat(destination.sent).hasSize(1);
     }
 
@@ -151,7 +220,7 @@ class IncrementalIntegrationTest {
         var first = service.run(false);
         source.rows.clear();
         destination.next = BatchState.ACCEPTED;
-        var resumed = service.resume(first.id());
+        var resumed = service.run(false);
         assertThat(resumed.phase()).isEqualTo(RunPhase.REJECTED);
         assertThat(resumed.syncState().pending().get(Endpoint.STUDENTS))
                 .containsExactly("student-1");
@@ -269,7 +338,7 @@ class IncrementalIntegrationTest {
     }
 
     @Test
-    void legacyPendingRunAndMissingSourceBlockIncrementalRecovery() {
+    void legacyPendingRunAllowsNewSelectionAndIncrementalRecoveryChecksSource() {
         source.rows.add(
                 new AcademicRecord(
                         Endpoint.STUDENTS, IntegrationServiceTest.student().values(), "student-1"));
@@ -284,9 +353,7 @@ class IncrementalIntegrationTest {
         store.save(
                 first.synchronizedWith(null)
                         .update(RunPhase.PAUSED, first.batches(), clock.instant()));
-        assertThatThrownBy(() -> service.run(false))
-                .isInstanceOf(OperationException.class)
-                .hasMessageContaining("sem estado incremental");
+        assertThat(service.run(false).syncState().previousExecutionId()).isNull();
     }
 
     private static final class FakeSource implements AcademicSource {
@@ -317,11 +384,6 @@ class IncrementalIntegrationTest {
 
         public void extract(SourceWindow window, Consumer<AcademicRecord> sink) {
             rows.forEach(sink);
-        }
-
-        public void extractEnrollmentsFirst(SourceWindow window, Consumer<AcademicRecord> sink) {
-            rows.stream().filter(row -> row.endpoint() == Endpoint.ENROLLMENTS).forEach(sink);
-            rows.stream().filter(row -> row.endpoint() == Endpoint.STUDENTS).forEach(sink);
         }
     }
 }

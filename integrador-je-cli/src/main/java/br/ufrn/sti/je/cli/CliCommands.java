@@ -107,7 +107,7 @@ public final class CliCommands {
      */
     @Command(
             name = "resume",
-            description = "Retomar uma execução; ciclos incrementais releem a origem.",
+            description = "Continuar os lotes preparados após uma interrupção.",
             help = HelpText.TEXT)
     public void resume(
             @Option(longName = "run-id", required = true) String runId,
@@ -124,7 +124,7 @@ public final class CliCommands {
         if (!identity.contract().equals(previous.identity().contract())) {
             throw new OperationException(
                     "CONTRACT_MISMATCH",
-                    "A execução usa outro contrato. Concilie as pendências antes de iniciar nova"
+                    "A execução usa outro contrato. Confira o relatório antes de preparar uma nova"
                             + " carga.\n"
                             + "./integrador-je report --run-id "
                             + previous.id(),
@@ -133,7 +133,7 @@ public final class CliCommands {
         progress.stage(ExecutionProgress.Stage.CONFIGURED);
         try (var destination = factory.destination(progress)) {
             var source = previous.syncState() == null ? null : factory.source();
-            checkConnections(source != null, true);
+            checkConnections(false, true);
             RunManifest run =
                     factory.service(source, destination, store, settings).resume(runId, progress);
             print(run, store, format);
@@ -161,52 +161,6 @@ public final class CliCommands {
             store.refreshReports(run);
             print(run, store, format);
         }
-    }
-
-    /**
-     * Registra uma decisão de reconciliação de lote incerto.
-     *
-     * @param runId identificador da execução
-     * @param batchId identificador do lote
-     * @param decision decisão baseada em conferência externa
-     * @param operator referência de quem efetuou a conferência
-     * @param evidence referência da evidência utilizada
-     */
-    @Command(
-            name = "resolve",
-            description = "Registrar reconciliação de lote incerto, sem transmitir.",
-            help = HelpText.TEXT)
-    public void resolve(
-            @Option(longName = "run-id", required = true) String runId,
-            @Option(longName = "batch-id", required = true) String batchId,
-            @Option(longName = "decision", required = true) String decision,
-            @Option(longName = "operator", required = true) String operator,
-            @Option(longName = "evidence", required = true) String evidence) {
-        factory.settings();
-        var store = factory.store();
-        RunManifest run =
-                factory.service(null, null, store)
-                        .resolve(runId, batchId, decision, operator, evidence);
-        print(run, store, "text");
-    }
-
-    /**
-     * Encerra uma execução pendente, sem resolver resultados incertos.
-     *
-     * @param runId identificador da execução
-     * @param reason motivo sanitizado do encerramento
-     */
-    @Command(
-            name = "close",
-            description = "Encerrar execução, sem contornar resultados incertos.",
-            help = HelpText.TEXT)
-    public void close(
-            @Option(longName = "run-id", required = true) String runId,
-            @Option(longName = "reason", required = true) String reason) {
-        factory.settings();
-        var store = factory.store();
-        RunManifest run = factory.service(null, null, store).close(runId, reason);
-        print(run, store, "text");
     }
 
     private void checkConnections(boolean source, boolean destination) {

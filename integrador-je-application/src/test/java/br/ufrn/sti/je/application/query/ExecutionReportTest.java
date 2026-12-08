@@ -85,8 +85,8 @@ class ExecutionReportTest {
                         "| Matrículas | 2 | 0 | 0 | 0 | 2 | 0 | 0 |",
                         "Corrigir origem.",
                         "query-hash",
-                        "./integrador-je resolve --run-id fixture --batch-id estudantes-3",
-                        "./integrador-je resolve --run-id fixture --batch-id estudantes-4");
+                        "Resultado incerto",
+                        "resume --run-id fixture");
         assertThat(renderer.text())
                 .contains("Estudantes: 7 lidos, 2 aceitos", "Ocorrências:", "Próxima ação:")
                 .doesNotContain("| ---", "| Estudantes |");
@@ -99,21 +99,13 @@ class ExecutionReportTest {
                 .contains("Somente com autorização")
                 .endsWith("./integrador-je run");
         var mixed = manifest(RunPhase.PAUSED, false);
-        assertThat(RecoveryGuidance.next(mixed))
-                .contains("--batch-id estudantes-3", "--batch-id estudantes-4", "Não reenvie")
-                .doesNotContain(
-                        "--batch-id estudantes-2",
-                        "./integrador-je close",
-                        "./integrador-je resume");
+        assertThat(RecoveryGuidance.next(mixed)).contains("incerto", "resume --run-id fixture");
         var rejected = mixed.update(RunPhase.PAUSED, mixed.batches().subList(0, 2), Instant.EPOCH);
         assertThat(RecoveryGuidance.next(rejected))
-                .contains(
-                        "./integrador-je close --run-id fixture --reason \"\"",
-                        "já aceitos",
-                        "run --dry-run")
+                .contains("já aceitos", "run --dry-run")
                 .doesNotContain("./integrador-je resume");
         assertThat(RecoveryGuidance.next(manifest(RunPhase.PREPARING, true)))
-                .contains("incompleta", "./integrador-je close --run-id fixture");
+                .contains("incompleta", "run --dry-run");
         assertThat(RecoveryGuidance.next(manifest(RunPhase.COMPLETED, false)))
                 .doesNotContain("./integrador-je");
     }

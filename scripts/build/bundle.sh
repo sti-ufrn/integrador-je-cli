@@ -35,13 +35,8 @@ for file in integrador-je .env.example LICENSE THIRD_PARTY_NOTICES.md \
 done
 cp "$jar" "$package/$name.jar"
 chmod 755 "$package/integrador-je"
-awk '
-    /^<!-- bundle:start -->$/ { if (include) exit 1; include = 1; next }
-    /^<!-- bundle:end -->$/   { if (!include) exit 1; include = 0; print ""; next }
-    include { print }
-    END { if (include) exit 1 }
-' README.md > "$package/README.md" || { echo 'Revise os marcadores do pacote no README.' >&2; exit 1; }
-test -s "$package/README.md"
+[[ -s USAGE.md && ! -L USAGE.md ]] || { echo 'Guia de uso ausente ou inválido.' >&2; exit 1; }
+cp USAGE.md "$package/README.md"
 unset ZIPOPT UNZIP UNZIPOPT
 (cd "$work" && zip -qXr "$archive" "$name")
 
@@ -49,6 +44,7 @@ unset ZIPOPT UNZIP UNZIPOPT
 unzip -q "$work/$archive" -d "$work/teste local"
 extracted="$work/teste local/$name"
 cmp "$jar" "$extracted/$name.jar"
+cmp USAGE.md "$extracted/README.md"
 test -x "$extracted/integrador-je"
 run_cli() {
     env -i PATH="$PATH" JAVA_HOME="${JAVA_HOME:-}" HOME="$work" LANG=en_US.UTF-8 \

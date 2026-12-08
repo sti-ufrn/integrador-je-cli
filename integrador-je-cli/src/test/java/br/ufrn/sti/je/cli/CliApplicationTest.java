@@ -31,20 +31,10 @@ class CliApplicationTest {
         Files.writeString(directory.resolve(".env"), "not valid env file");
         assertThat(execute()).isZero();
         assertThat(stdout.toString(StandardCharsets.UTF_8))
-                .contains("Uso:", "run", "--dry-run", "resume", "help advanced", "report")
+                .contains("Uso:", "run", "--dry-run", "resume", "report")
                 .contains("UFRN", "STI", BuildInfo.VERSION, "--about")
-                .containsSubsequence(
-                        "Uso diário",
-                        "run --dry-run",
-                        "run ",
-                        "Recuperação",
-                        "resume",
-                        "help advanced")
+                .containsSubsequence("Uso diário", "run --dry-run", "run ", "Recuperação", "resume")
                 .doesNotContain("resolve", "close", "--decision", "--evidence", "--reason");
-        stdout.reset();
-        assertThat(execute("help", "advanced")).isZero();
-        assertThat(stdout.toString(StandardCharsets.UTF_8))
-                .contains("resolve", "close", "--decision", "--reason");
         stdout.reset();
         assertThat(execute("--about")).isZero();
         assertThat(stdout.toString(StandardCharsets.UTF_8))
@@ -92,6 +82,9 @@ class CliApplicationTest {
         for (String[] args :
                 new String[][] {
                     {"unknown"},
+                    {"resolve"},
+                    {"close"},
+                    {"help", "advanced"},
                     {"--test-conn", "--skip-conn-check"},
                     {"--skip-conn-check", "--version", "--skip-conn-check"},
                     {"run", "--unknown"},

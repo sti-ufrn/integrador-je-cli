@@ -43,9 +43,8 @@ public record BatchDescriptor(
         return new BatchDescriptor(id, endpoint, count, sha256, state, attempts, history);
     }
 
-    /** Matrícula pendente sem qualquer tentativa de envio registrada. */
-    public boolean untouchedEnrollment() {
-        return endpoint == Endpoint.ENROLLMENTS && state == BatchState.PENDING && attempts == 0;
+    public boolean unconfirmed() {
+        return state == BatchState.IN_FLIGHT || state == BatchState.UNCERTAIN;
     }
 
     /**

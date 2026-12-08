@@ -334,7 +334,6 @@ class CliWorkflowIT {
         assertThat(Files.getPosixFilePermissions(csv))
                 .isEqualTo(java.nio.file.attribute.PosixFilePermissions.fromString("rw-------"));
         assertThat(cli("resume", "--run-id", firstId)).isEqualTo(3);
-        assertThat(cli("close", "--run-id", firstId, "--reason", "revisado")).isZero();
         dataStatus = 200;
         dataBody = "";
         assertThat(cli("run", "--format", "json")).isZero();
@@ -344,8 +343,7 @@ class CliWorkflowIT {
     }
 
     @Test
-    void unknown400KeepsIndependentBatchesMovingAndReleasesHeldRowsAfterResolution()
-            throws Exception {
+    void unknown400KeepsIndependentBatchesMovingAndPreservesUncertainRows() throws Exception {
         environment.put("JE_BATCH_SIZE", "2");
         String student = Files.readString(students).replaceFirst(";\\s*$", "");
         String enrollment = Files.readString(enrollments).replaceFirst(";\\s*$", "");
@@ -371,25 +369,9 @@ class CliWorkflowIT {
         assertThat(Files.readString(csv))
                 .contains("sem_confirmacao", "aguarda_estudante")
                 .doesNotContain("99732948078");
-        assertThat(
-                        cli(
-                                "resolve",
-                                "--run-id",
-                                id,
-                                "--batch-id",
-                                "estudantes-1",
-                                "--decision",
-                                "accepted",
-                                "--operator",
-                                "fixture",
-                                "--evidence",
-                                "protocol"))
-                .isZero();
-        assertThat(cli("resume", "--run-id", id, "--format", "json")).isZero();
-        assertThat(report().path("counts").path("ENROLLMENTS").path("accepted").asInt())
-                .isEqualTo(2);
-        assertThat(paths).hasSize(6);
-        assertThat(Files.readAllLines(csv)).hasSize(1);
+        assertThat(cli("resume", "--run-id", id)).isEqualTo(5);
+        assertThat(paths).hasSize(4);
+        assertThat(Files.readString(csv)).contains("sem_confirmacao", "aguarda_estudante");
     }
 
     @Test
@@ -486,6 +468,32 @@ class CliWorkflowIT {
         assertThat(stderr).contains("CONTRACT_MISMATCH");
         assertThat(Files.readString(manifest)).isEqualTo(historical);
         assertThat(diagnostics).isEmpty();
+        assertThat(paths).isEmpty();
+    }
+
+    @Test
+    void legacyClosedRunAndResolutionsRemainReadableAndUntouched() throws Exception {
+        assertThat(cli("run", "--dry-run", "--format", "json")).isZero();
+        String id = report().path("runId").asString();
+        Path file = directory.resolve("state/runs/" + id + "/manifest.json");
+        var legacy = (ObjectNode) json.readTree(Files.readString(file));
+        legacy.put("phase", "CLOSED");
+        legacy.put("dryRun", false);
+        legacy.putArray("resolutions")
+                .addObject()
+                .put("batchId", "estudantes-1")
+                .put("decision", "accepted")
+                .put("sha256", "fixture")
+                .put("operator", "fixture")
+                .put("evidence", "fixture-123")
+                .put("at", "2026-10-29T12:00:00Z");
+        String original = json.writeValueAsString(legacy);
+        Files.writeString(file, original);
+        assertThat(cli("report", "--run-id", id, "--format", "json")).isZero();
+        assertThat(report().path("outcome").asString()).isEqualTo("encerrada pelo operador");
+        assertThat(cli("resume", "--run-id", id)).isEqualTo(3);
+        assertThat(cli("run", "--dry-run")).isZero();
+        assertThat(Files.readString(file)).isEqualTo(original);
         assertThat(paths).isEmpty();
     }
 
@@ -777,12 +785,8 @@ class CliWorkflowIT {
         authStatus = 401;
         assertThat(cli("run", "--format", "json")).isEqualTo(4);
         String id = report().path("runId").asString();
-        assertThat(cli("run")).isEqualTo(3);
-        assertThat(stderr)
-                .contains(
-                        "./integrador-je report --run-id " + id,
-                        "./integrador-je resume --run-id " + id,
-                        "sem reler a origem");
+        assertThat(cli("report", "--run-id", id)).isZero();
+        assertThat(stdout).contains("./integrador-je resume --run-id " + id);
         assertThat(paths).hasSize(1);
         Files.delete(students);
         Files.delete(enrollments);
@@ -809,63 +813,25 @@ class CliWorkflowIT {
         dataStatus = 500;
         assertThat(cli("run", "--format", "json")).isEqualTo(5);
         String id = report().path("runId").asString();
-        String resolve = "./integrador-je resolve --run-id " + id + " --batch-id estudantes-1";
         assertThat(cli("report", "--run-id", id)).isZero();
-        assertThat(stdout)
-                .contains(resolve, "Confirme com o JE")
-                .doesNotContain("./integrador-je resume");
+        assertThat(stdout).contains("chamado", "pending.csv").doesNotContain("--decision");
         assertThat(cli("resume", "--run-id", id)).isEqualTo(5);
-        assertThat(stderr).contains(resolve);
-        assertThat(
-                        cli(
-                                "resolve",
-                                "--run-id",
-                                id,
-                                "--batch-id",
-                                "estudantes-1",
-                                "--decision",
-                                "",
-                                "--operator",
-                                "",
-                                "--evidence",
-                                ""))
-                .isEqualTo(2);
-        assertThat(cli("close", "--run-id", id, "--reason", "revisar cadastro")).isEqualTo(5);
         assertThat(paths).hasSize(2);
-        assertThat(
-                        cli(
-                                "resolve",
-                                "--run-id",
-                                id,
-                                "--batch-id",
-                                "estudantes-1",
-                                "--decision",
-                                "not-applied",
-                                "--operator",
-                                "fixture",
-                                "--evidence",
-                                "protocolo-sintetico-001"))
-                .isZero();
-        assertThat(paths).hasSize(2);
-        assertThat(stdout)
-                .contains("./integrador-je resume --run-id " + id)
-                .doesNotContain(resolve);
         dataStatus = 200;
-        assertThat(cli("resume", "--run-id", id)).isZero();
-        assertThat(paths).hasSize(5);
+        assertThat(cli("run", "--format", "json")).isZero();
+        assertThat(report().path("runId").asString()).isNotEqualTo(id);
+        assertThat(cli("report", "--run-id", id, "--format", "json")).isZero();
+        assertThat(report().path("exitCode").asInt()).isEqualTo(5);
     }
 
     @Test
-    void rejectionCanBeClosedButNeverResumedOrSilentlyRetried() {
+    void rejectionAllowsNewRunButNeverAutomaticRetry() {
         dataStatus = 400;
         dataBody = "[{\"cpfEstudante\":\"inválido\"}]";
         assertThat(cli("run", "--format", "json")).isEqualTo(3);
         String id = report().path("runId").asString();
         assertThat(cli("resume", "--run-id", id)).isEqualTo(3);
-        assertThat(stderr).contains("./integrador-je close --run-id " + id, "run --dry-run");
-        assertThat(cli("close", "--run-id", id, "--reason", "")).isEqualTo(2);
-        assertThat(cli("close", "--run-id", id, "--reason", "corrigir dados na origem")).isZero();
-        assertThat(cli("resume", "--run-id", id)).isEqualTo(3);
+        assertThat(stderr).contains("run --dry-run");
         assertThat(paths).hasSize(2);
         dataStatus = 200;
         dataBody = "";

@@ -16,8 +16,11 @@ consulte o [site da STI/UFRN](https://sti.ufrn.br/).
 4. Execute `./scripts/test/standard.sh` e registre o resultado, incluindo eventuais
    verificações que não puderam ser executadas. Para trabalhar em um único banco,
    consulte os [comandos de teste](README.md#build-testes-e-qualidade).
-5. Atualize a documentação e o [registro de mudanças](CHANGELOG.md) quando a
-   alteração afetar comportamento, configuração ou uso.
+5. Se a mudança afetar um comando, revise a ajuda do executável, o exemplo
+   correspondente no [guia de uso](USAGE.md) e o [registro de mudanças](CHANGELOG.md).
+   O guia também é o README do ZIP. Use links que funcionem na pasta extraída.
+   Para alterações de contrato, atualize o [dicionário de dados](docs/data-dictionary.md)
+   e os testes com o JE simulado.
 6. Ao enviar uma proposta de alteração, direcione-a a `develop` e explique o
    problema, a solução e como ela foi validada.
 

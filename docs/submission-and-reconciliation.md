@@ -9,7 +9,7 @@ relatório da execução. Um mesmo ciclo pode ter lotes aceitos e rejeitados.
 
 1. **Primeira carga.** A IES define a população e o período autorizado. Seleciona os vínculos e inclui o cadastro de cada estudante correspondente, inclusive quando várias matrículas pertencem à mesma pessoa.
 2. **Preparação.** O CLI lê os dois conjuntos em uma mesma visão da origem, confere os dados e organiza os lotes antes do primeiro envio. Uma simulação permite examinar contagens e ocorrências sem transmitir. Convém conferir no relatório tanto o total selecionado quanto as rejeições locais.
-3. **Recebimento.** O CLI envia primeiro os lotes de estudantes e depois os de matrículas. Lotes independentes seguem após rejeição confirmada ou HTTP 400/422 inconclusivo. Neste último caso, repetir esse lote na mesma execução exige conciliação. Falhas de transporte ou acesso interrompem a execução. Só seguem as matrículas de estudantes com aceite confirmado na execução, inclusive quando é preciso separar lotes mistos ainda sem tentativa.
+3. **Recebimento.** O CLI envia primeiro os lotes de estudantes e depois os de matrículas. Lotes independentes seguem após rejeição confirmada ou HTTP 400/422 inconclusivo. Neste último caso, o lote fica sem confirmação e pode ser acompanhado em chamado institucional. Falhas de transporte ou acesso interrompem a execução. Só seguem as matrículas de estudantes com aceite confirmado na execução, inclusive quando é preciso separar lotes mistos ainda sem tentativa.
 4. **Ciclos incrementais.** As consultas da IES selecionam as alterações desde o corte anterior, segundo o relógio da origem, e incluem as referências pendentes, mesmo que estejam fora do período. A seleção de estudantes deve abranger também os titulares das matrículas que voltam para correção.
 
 Para adotar a carga incremental, a IES precisa identificar cada registro por
@@ -26,20 +26,21 @@ Quando o ambiente é `homologation` e o destino é
 vínculos sem estudante válido ficam no CSV. O CLI permite transmitir os
 demais. Confira as contagens mesmo quando a simulação passar. Uma nova
 seleção pode incluir registros já enviados e corrigidos. O relatório indica
-as cargas completas anteriores em aberto do mesmo contexto. Elas mantêm
-seus resultados e dispensam conciliação para iniciar uma nova carga.
+as execuções anteriores em aberto do mesmo contexto. Elas mantêm
+seus resultados e dispensam conciliação para iniciar uma nova carga. Um
+prazo de espera do serviço registrado no histórico também vale para o novo envio.
 
-Uma **retomada** pode seguir com as matrículas ainda sem tentativa quando
-todos os estudantes da carga completa foram aceitos e há matrículas com
-resultado incerto. O padrão na homologação é um lote por vez com intervalo
+Após uma interrupção, uma **retomada** envia os lotes preparados elegíveis.
+Matrículas de estudantes com aceite confirmado podem seguir, mesmo quando há
+outros estudantes sem confirmação. O padrão na homologação é um lote por vez com intervalo
 de um segundo. O operador pode ajustar o paralelismo e o intervalo global.
 Mesmo com lotes simultâneos, a etapa de estudantes termina antes da de matrículas.
 O HTTP 429 suspende novos envios. O CLI aguarda os que já começaram e registra
 cada resposta. Respeite o prazo informado pelo JE, quando
 disponível. Esta pausa local não garante uma cota de chamadas no serviço.
 
-Repetir um lote incerto na mesma execução ou encerrá-la exige conferência.
-Resultados sem confirmação jamais contam como aceites.
+A conferência de resultados incertos fica no chamado da instituição. O relatório
+original continua distinguindo as tentativas sem confirmação dos aceites.
 
 ## Como decidir a partir do resultado
 
@@ -68,6 +69,11 @@ indica **posição não informada**. Identificar um campo não basta para atribu
 o problema a uma pessoa. Uma resposta sem erro explícito reconhecível em
 HTTP 400/422 continua sem confirmação.
 
+O status HTTP isolado também pode ser insuficiente para comprovar aceite.
+Por exemplo, HTTP 200 acompanhado de uma página HTML fica sem confirmação.
+HTTP 401/403 no *envio* deixa o lote pendente e exige verificar a autorização
+da credencial. HTTP 429 deixa o lote tentado incerto e pausa novos envios.
+
 Após a correção pela equipe responsável, a instituição pode selecionar todos
 os integrantes do lote rejeitado em uma nova carga. Inclua cada titular uma
 vez para dar suporte às matrículas. Compare os IDs esperados com os retornados
@@ -85,14 +91,12 @@ e programar a inclusão de ambos após a correção na origem.
 | --- | --- | --- |
 | Erro de validação na origem | O CLI identificou um dado inválido antes do envio daquele registro. | A área acadêmica corrige o cadastro ou a equipe técnica corrige o mapeamento, conforme a causa. Na carga completa fora da homologação do MEC, um registro inválido impede o envio de toda a seleção. Na incremental, os registros válidos podem seguir e os inválidos ficam pendentes para nova leitura. |
 | Lote aceito | O serviço de recebimento confirmou a aceitação daquele lote. | A equipe que acompanha a execução registra o resultado e verifica os demais lotes. Um estudante já aceito pode voltar como apoio a uma matrícula pendente em um ciclo incremental. |
-| Lote rejeitado pelo JE | Uma rejeição de validação reconhecida abrange o lote inteiro. A mensagem pode apontar um campo sem identificar qual registro causou o problema. | A equipe responsável confere os registros e cadastros envolvidos e corrige a causa. No modo incremental, retoma a execução mais recente ou inclui as pendências no próximo ciclo. No modo completo fora da homologação do MEC, encerra o ciclo rejeitado após a conferência e prepara uma nova carga com a seleção revisada. |
-| Resultado incerto | O envio foi iniciado e falta confirmação conclusiva. Isso pode ocorrer se a conexão cair depois da transmissão ou se o processo parar enquanto aguardava a resposta. | O responsável pela conciliação identifica a execução e o lote, confere com o destino e registra a evidência. Se o destino confirmar a aplicação, registra “aceito”. Se confirmar que o lote não foi aplicado, registra essa decisão e o lote pode voltar a ser processado. Enquanto faltar evidência, o lote continua bloqueado. |
+| Lote rejeitado pelo JE | Uma rejeição de validação reconhecida abrange o lote inteiro. A mensagem pode apontar um campo sem identificar qual registro causou o problema. | A equipe responsável confere os registros e cadastros envolvidos e corrige a causa. A nova carga deve incluir todos os integrantes do lote e os titulares das matrículas. |
+| Resultado incerto | O envio foi iniciado e falta confirmação conclusiva. Isso pode ocorrer se a conexão cair depois da transmissão ou se o processo parar enquanto aguardava a resposta. | A instituição anexa o relatório revisado ao chamado, identifica a execução e o lote e confere o resultado com o JE. Um reenvio autorizado pode ser feito em uma nova carga completa filtrada. |
 
-Uma pausa por falta de autenticação exige que a equipe responsável regularize o
-acesso e consulte o estado dos lotes antes de retomar. Registrar uma decisão de
-conciliação não transmite dados. O encerramento de uma execução é definitivo
-e exige que os resultados incertos já tenham sido resolvidos. As instruções dos
-comandos estão na seção de [operação e persistência](../README.md#operação-e-persistência).
+Após uma interrupção técnica, consulte o estado dos lotes, regularize o acesso e
+retome os envios elegíveis. Quando houver correção na origem, valide uma nova
+seleção. [Comandos de operação e persistência](../README.md#operação-e-persistência).
 
 ## Exemplo de correção de uma matrícula
 
@@ -102,7 +106,7 @@ correspondência incorreta. A equipe responsável corrige o mapeamento e confirm
 o cadastro do curso no destino. As 30 matrículas do lote precisam
 ser reconsideradas, inclusive as que já continham o código correto.
 
-Na retomada incremental, o CLI relê na origem os registros pendentes e os
+No novo ciclo incremental, o CLI relê na origem os registros pendentes e os
 estudantes necessários. Se uma referência pendente deixar de aparecer na consulta,
 ela continua pendente para conferência. Na carga completa, a instituição deve
 considerar também quais lotes já foram aceitos ao definir a nova seleção. O
@@ -112,7 +116,7 @@ regra não garante que repetir um envio produza o mesmo efeito.
 Se o relatório desse exemplo mostrasse **resultado incerto**, o primeiro passo
 seria conferir se o destino aplicou o lote. Corrigir o mapeamento ou repetir a
 transmissão antes dessa resposta deixaria a instituição sem saber qual versão
-foi recebida. Conserve o histórico de decisões junto à execução e use referências
+foi recebida. Conserve as decisões no chamado com o ID da execução e use referências
 internas sem CPF ou nome para localizar os registros.
 
 As regras de estado e retomada descritas aqui são comportamentos do

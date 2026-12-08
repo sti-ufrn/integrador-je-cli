@@ -8,13 +8,14 @@ O script `mvnw` foi adaptado para coordenar o acesso aos artefatos locais de bui
 O PostgreSQL JDBC Driver é distribuído sob BSD-2-Clause; seu aviso está em
 [licenses/POSTGRESQL-JDBC.txt](licenses/POSTGRESQL-JDBC.txt).
 
-O MariaDB Connector/J 4.0.0 é distribuído separadamente sob LGPL-2.1-or-later;
+O JAR executável inclui o MariaDB Connector/J 4.0.0 sob LGPL-2.1-or-later;
 o texto da licença está em [licenses/LGPL-2.1.txt](licenses/LGPL-2.1.txt).
 O código-fonte correspondente está disponível no
 [pacote oficial de fontes](https://repo.maven.apache.org/maven2/org/mariadb/jdbc/mariadb-java-client/4.0.0/mariadb-java-client-4.0.0-sources.jar)
 e no [repositório do projeto](https://github.com/mariadb-corporation/mariadb-connector-j/tree/4.0.0).
 É possível substituir o driver por uma cópia compatível por meio de `LOADER_PATH`
-e da configuração da classe JDBC, conforme o README. O Integrador JE CLI mantém
+e da configuração da classe JDBC. [Consulta e substituição do driver](README.md#consultas-e-drivers-jdbc).
+O Integrador JE CLI mantém
 sua própria licença MIT; os direitos e as condições dos componentes permanecem aplicáveis.
 
 O JSqlParser 5.4 é utilizado sob Apache License 2.0; o texto acompanha o projeto

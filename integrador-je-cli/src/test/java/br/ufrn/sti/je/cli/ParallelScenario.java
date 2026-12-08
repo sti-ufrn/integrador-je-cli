@@ -74,6 +74,9 @@ final class ParallelScenario {
         var report = JSON.readTree(output.toByteArray());
         Path run = state.resolve("runs").resolve(report.path("runId").asString());
         assertThat(report.toString()).doesNotContain("retorno restrito", "opaque-value");
+        String runId = report.path("runId").asString();
+        Path manifest = run.resolve("manifest.json");
+        String original = Files.readString(manifest);
         if (stop) {
             assertThat(submitted.get()).isEqualTo(10);
             assertThat(links.get()).isZero();
@@ -93,6 +96,51 @@ final class ParallelScenario {
             assertThat(pending).hasSize(31);
             assertThat(pending.stream().filter(s -> s.contains("posição 2"))).hasSize(1);
         }
+        var sink = new PrintStream(output, true, StandardCharsets.UTF_8);
+        assertThat(
+                        CliApplication.execute(
+                                new String[] {"resume", "--run-id", runId},
+                                sink,
+                                sink,
+                                env,
+                                directory.resolve(".env")))
+                .isEqualTo(stop ? 4 : 5);
+        assertThat(
+                        CliApplication.execute(
+                                new String[] {"run", "--dry-run"},
+                                sink,
+                                sink,
+                                env,
+                                directory.resolve(".env")))
+                .isZero();
+        output.reset();
+        if (stop) {
+            assertThat(
+                            CliApplication.execute(
+                                    new String[] {"run"},
+                                    sink,
+                                    sink,
+                                    env,
+                                    directory.resolve(".env")))
+                    .isEqualTo(4);
+            assertThat(submitted.get()).isEqualTo(10);
+        } else {
+            verifyIncrementalSelection(directory, env, runId);
+            studentsDone.set(0);
+            assertThat(
+                            CliApplication.execute(
+                                    new String[] {"run", "--format", "json"},
+                                    sink,
+                                    System.err,
+                                    env,
+                                    directory.resolve(".env")))
+                    .isZero();
+            var newRun = JSON.readTree(output.toByteArray());
+            assertThat(newRun.path("runId").asString()).isNotEqualTo(runId);
+            assertThat(newRun.path("counts").path("ENROLLMENTS").path("accepted").asInt())
+                    .isEqualTo(105);
+        }
+        assertThat(Files.readString(manifest)).isEqualTo(original);
         assertThat(Files.readAllLines(run.resolve("results.csv"))).hasSize(211);
         try (var files = Files.list(run.resolve("errors"))) {
             var evidence = files.toList();
@@ -108,6 +156,58 @@ final class ParallelScenario {
                         .containsAnyOf("Curso não cadastrado", "retorno restrito");
             }
         }
+    }
+
+    private static void verifyIncrementalSelection(
+            Path dir, Map<String, String> env, String previous) throws Exception {
+        var incremental = new HashMap<>(env);
+        String students = Files.readString(Path.of(env.get("SOURCE_STUDENTS_QUERY")));
+        String enrollments = Files.readString(Path.of(env.get("SOURCE_ENROLLMENTS_QUERY")));
+        var studentSql = dir.resolve("incremental-students.sql");
+        var enrollmentSql = dir.resolve("incremental-enrollments.sql");
+        Files.writeString(
+                studentSql,
+                students.replace(
+                                "SELECT cpf AS",
+                                "SELECT CONCAT('ref-', ROW_NUMBER() OVER (ORDER BY cpf)) AS"
+                                        + " __source_reference, cpf AS")
+                        .replace(
+                                "FROM students",
+                                "FROM students WHERE cpf IS NOT NULL OR cpf IN"
+                                        + " (:pending_student_ids)"));
+        Files.writeString(
+                enrollmentSql,
+                enrollments.replace(
+                        "SELECT student_cpf",
+                        "SELECT enrollment_id AS __source_reference, student_cpf"));
+        incremental.put("SOURCE_STUDENTS_QUERY", studentSql.toString());
+        incremental.put("SOURCE_ENROLLMENTS_QUERY", enrollmentSql.toString());
+        var output = new ByteArrayOutputStream();
+        int code =
+                CliApplication.execute(
+                        new String[] {"run", "--dry-run", "--format", "json"},
+                        new PrintStream(output, true, StandardCharsets.UTF_8),
+                        System.err,
+                        incremental,
+                        dir.resolve(".env"));
+        assertThat(code).as(output.toString(StandardCharsets.UTF_8)).isZero();
+        var report = JSON.readTree(output.toByteArray());
+        assertThat(report.path("outcome").asString()).isEqualTo("simulação com registros retidos");
+        Path csv =
+                Path.of(
+                        env.get("JE_STATE_DIR"),
+                        "runs",
+                        report.path("runId").asString(),
+                        "pending.csv");
+        assertThat(Files.readAllLines(csv)).hasSize(11);
+        assertThat(Files.readString(csv)).contains("sem_confirmacao_anterior", previous);
+        assertThat(
+                        report.path("batches")
+                                .valueStream()
+                                .filter(b -> "ENROLLMENTS".equals(b.path("endpoint").asString()))
+                                .mapToInt(b -> b.path("count").asInt())
+                                .sum())
+                .isEqualTo(95);
     }
 
     private void respond(HttpExchange request) throws IOException {

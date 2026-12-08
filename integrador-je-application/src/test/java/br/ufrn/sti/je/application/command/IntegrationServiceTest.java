@@ -154,10 +154,9 @@ class IntegrationServiceTest {
         var rejected = hmg.run(false);
         assertThat(uncertain.exitCode()).isEqualTo(5);
         assertThat(rejected.exitCode()).isEqualTo(3);
-        assertThat(new ReportRenderer(uncertain).text()).contains("sem alterar este histórico");
+        assertThat(new ReportRenderer(uncertain).text()).contains("chamado");
         assertThatThrownBy(() -> hmg.resume(uncertain.id())).isInstanceOf(OperationException.class);
-        assertThatThrownBy(() -> hmg.close(uncertain.id(), "review"))
-                .isInstanceOf(OperationException.class);
+
         var invalid = new HashMap<>(student().values());
         invalid.put("cpfEstudante", "11144477735");
         invalid.remove("sexo");
@@ -205,11 +204,11 @@ class IntegrationServiceTest {
         destination.next = BatchState.UNCERTAIN;
         var production = configured("production", MEC_TEST);
         var previous = production.run(false);
-        assertThatThrownBy(() -> production.run(false)).isInstanceOf(OperationException.class);
+        assertThat(production.run(false).id()).isNotEqualTo(previous.id());
         var hmg = configured("homologation", MEC_TEST);
         assertThatThrownBy(() -> hmg.run(false)).isInstanceOf(OperationException.class);
         assertThat(store.load(previous.id())).isEqualTo(previous);
-        assertThat(destination.sent).hasSize(1);
+        assertThat(destination.sent).hasSize(2);
     }
 
     @Test
@@ -240,7 +239,7 @@ class IntegrationServiceTest {
         assertThat(stopped.exitCode()).isEqualTo(5);
         assertThat(stopped.notices().getLast().retryAfter()).isEqualTo(Instant.EPOCH);
         assertThat(new ReportRenderer(stopped).text())
-                .contains("nunca tentadas", "resume --run-id");
+                .contains("lotes elegíveis", "resume --run-id");
         store.save(
                 stopped.note(
                         new Notice(
@@ -272,16 +271,15 @@ class IntegrationServiceTest {
     }
 
     @Test
-    void productionCannotResumeAroundARateLimitedBatch() {
+    void productionContinuesIndependentBatchesAfterRateLimit() {
         var fields = new HashMap<>(enrollment().values());
         fields.put("identificadorMatricula", "next");
         input.add(new AcademicRecord(Endpoint.ENROLLMENTS, fields));
         destination.rateLimitAt = 2;
         var production = configured("production", MEC_TEST);
         var paused = production.run(false);
-        assertThatThrownBy(() -> production.resume(paused.id()))
-                .isInstanceOf(OperationException.class);
-        assertThat(destination.sent).hasSize(2);
+        assertThat(production.resume(paused.id()).exitCode()).isEqualTo(5);
+        assertThat(destination.sent).hasSize(3);
     }
 
     @Test
@@ -335,38 +333,16 @@ class IntegrationServiceTest {
     }
 
     @Test
-    void uncertainStudentBlocksEnrollmentResumeAndNewCycles() {
+    void uncertainStudentBlocksDependentEnrollmentsButAllowsNewSelection() {
         destination.next = BatchState.UNCERTAIN;
         RunManifest run = service.run(false);
         assertThat(run.phase()).isEqualTo(RunPhase.UNCERTAIN);
         assertThat(destination.sent).containsExactly(Endpoint.STUDENTS);
-        assertThatThrownBy(() -> service.run(false)).isInstanceOf(OperationException.class);
         assertThatThrownBy(() -> service.resume(run.id())).isInstanceOf(OperationException.class);
         assertThat(service.run(true).phase()).isEqualTo(RunPhase.SIMULATED);
         assertThat(store.load(run.id())).isEqualTo(run);
-        assertThatThrownBy(() -> service.close(run.id(), "cancelamento"))
-                .isInstanceOf(OperationException.class);
-        assertThat(destination.sent).hasSize(1);
-    }
 
-    @Test
-    void reconciliationDoesNotSendAndResumeSkipsConfirmedBatch() {
-        destination.next = BatchState.UNCERTAIN;
-        RunManifest run = service.run(false);
-        RunManifest resolved =
-                service.resolve(
-                        run.id(),
-                        run.batches().getFirst().id(),
-                        "accepted",
-                        "operador",
-                        "protocolo-123");
         assertThat(destination.sent).hasSize(1);
-        assertThat(resolved.resolutions()).hasSize(1);
-        destination.next = BatchState.ACCEPTED;
-        input.clear();
-        RunManifest resumed = service.resume(run.id());
-        assertThat(resumed.phase()).isEqualTo(RunPhase.COMPLETED);
-        assertThat(destination.sent).containsExactly(Endpoint.STUDENTS, Endpoint.ENROLLMENTS);
     }
 
     @Test
@@ -393,44 +369,12 @@ class IntegrationServiceTest {
     }
 
     @Test
-    void closingAndResolvingEnforceContextAndAuditReferences() {
-        destination.next = BatchState.UNCERTAIN;
-        var run = service.run(false);
-        var other =
-                new IntegrationService(
-                        source,
-                        destination,
-                        store,
-                        new RecordValidator(clock),
-                        clock,
-                        new RunSettings(
-                                new RunIdentity(
-                                        "other",
-                                        "homologation",
-                                        "https://example.test",
-                                        "mec-v1-doc-v5"),
-                                1,
-                                "0.1.0"));
-        String batch = run.batches().getFirst().id();
-        assertThatThrownBy(() -> other.close(run.id(), "reason")).hasMessageContaining("divergem");
-        assertThatThrownBy(() -> other.resolve(run.id(), batch, "accepted", "operator", "ref"))
-                .hasMessageContaining("divergem");
-        assertThatThrownBy(() -> service.close(run.id(), " ")).hasMessageContaining("auditoria");
-        assertThatThrownBy(() -> service.resolve(run.id(), batch, "accepted", "operator", " "))
-                .hasMessageContaining("auditoria");
-        service.resolve(run.id(), batch, "not-applied", "x".repeat(200), "ref");
-        destination.next = BatchState.ACCEPTED;
-        assertThat(service.resume(run.id()).phase()).isEqualTo(RunPhase.COMPLETED);
-    }
-
-    @Test
-    void rejectedBatchIsNotRetriedAndCloseIsIrreversible() {
+    void rejectedBatchIsNotRetriedAndLegacyClosedRunIsNotResumable() {
         destination.next = BatchState.REJECTED;
         RunManifest run = service.run(false);
         assertThat(run.phase()).isEqualTo(RunPhase.REJECTED);
         assertThatThrownBy(() -> service.resume(run.id())).isInstanceOf(OperationException.class);
-        assertThat(service.close(run.id(), "corrigir na origem").phase())
-                .isEqualTo(RunPhase.CLOSED);
+        store.save(run.update(RunPhase.CLOSED, run.batches(), clock.instant()));
         assertThatThrownBy(() -> service.resume(run.id())).isInstanceOf(OperationException.class);
     }
 
@@ -478,14 +422,9 @@ class IntegrationServiceTest {
         assertThat(run.batches())
                 .extracting(BatchDescriptor::state)
                 .containsExactly(BatchState.UNCERTAIN, BatchState.REJECTED, BatchState.BLOCKED);
-        service.resolve(run.id(), run.batches().getFirst().id(), "accepted", "op", "protocol");
-        var resumed = service.resume(run.id());
-        assertThat(resumed.exitCode()).isEqualTo(3);
-        assertThat(resumed.batches())
-                .extracting(BatchDescriptor::state)
-                .containsExactly(BatchState.ACCEPTED, BatchState.REJECTED, BatchState.ACCEPTED);
-        assertThat(destination.sent)
-                .containsExactly(Endpoint.STUDENTS, Endpoint.STUDENTS, Endpoint.ENROLLMENTS);
+        assertThatThrownBy(() -> service.resume(run.id())).isInstanceOf(OperationException.class);
+        assertThat(store.load(run.id())).isEqualTo(run);
+        assertThat(destination.sent).containsExactly(Endpoint.STUDENTS, Endpoint.STUDENTS);
     }
 
     @Test
@@ -670,30 +609,6 @@ class IntegrationServiceTest {
         assertThat(run.localRejected()).containsEntry(Endpoint.STUDENTS, 102L);
         assertThat(run.validation().unidentifiedStudents()).isEqualTo(102);
         assertThat(run.validation().distinctStudents()).isZero();
-    }
-
-    @Test
-    void notAppliedResolutionRequiresAuditAndAllowsOnlyExplicitResume() {
-        destination.next = BatchState.UNCERTAIN;
-        var run = service.run(false);
-        String batch = run.batches().getFirst().id();
-        assertThatThrownBy(() -> service.resolve(run.id(), batch, "wrong", "op", "ref"))
-                .isInstanceOf(OperationException.class);
-        assertThatThrownBy(() -> service.resolve(run.id(), "missing", "accepted", "op", "ref"))
-                .isInstanceOf(OperationException.class);
-        for (String invalid : new String[] {null, " ", "x".repeat(201), "line\nbreak"}) {
-            assertThatThrownBy(() -> service.resolve(run.id(), batch, "accepted", invalid, "ref"))
-                    .isInstanceOf(OperationException.class);
-        }
-        var resolved = service.resolve(run.id(), batch, "not-applied", "op", "external-ref");
-        assertThat(resolved.batches().getFirst().state()).isEqualTo(BatchState.PENDING);
-        assertThat(destination.sent).hasSize(1);
-        assertThatThrownBy(() -> service.resolve(run.id(), batch, "accepted", "op", "ref"))
-                .isInstanceOf(OperationException.class);
-        destination.next = BatchState.ACCEPTED;
-        assertThat(service.resume(run.id()).phase()).isEqualTo(RunPhase.COMPLETED);
-        assertThatThrownBy(() -> service.close(run.id(), "already complete"))
-                .isInstanceOf(OperationException.class);
     }
 
     @Test

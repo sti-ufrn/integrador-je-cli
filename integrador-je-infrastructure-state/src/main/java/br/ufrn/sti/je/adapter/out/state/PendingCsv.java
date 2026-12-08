@@ -52,7 +52,9 @@ final class PendingCsv {
                 out,
                 parts[0],
                 "registro",
-                "pendencia_local",
+                notice.code().equals("PREVIOUS_UNCONFIRMED")
+                        ? "sem_confirmacao_anterior"
+                        : "pendencia_local",
                 "",
                 hasRef ? "" : value,
                 hasRef ? value : "",

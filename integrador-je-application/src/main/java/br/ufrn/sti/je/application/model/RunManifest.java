@@ -230,51 +230,37 @@ public record RunManifest(
                 syncState);
     }
 
-    /**
-     * Registra uma decisão de reconciliação.
-     *
-     * @param resolution decisão de reconciliação
-     * @param now instante da atualização
-     * @return novo manifesto com a decisão
-     */
-    public RunManifest resolved(Resolution resolution, Instant now) {
-        var next = new java.util.ArrayList<>(resolutions);
-        next.add(resolution);
-        return new RunManifest(
-                id,
-                identity,
-                cliVersion,
-                dryRun,
-                started,
-                now,
-                phase,
-                batches,
-                read,
-                localRejected,
-                queryHashes,
-                notices,
-                next,
-                validation,
-                syncState);
-    }
-
     /** Identifica a carga completa na homologação do MEC. */
     public boolean fullHomologation() {
         return syncState == null && identity.mecHomologation();
     }
 
-    /** Permite seguir apenas com matrículas sem tentativa, preservando lotes incertos. */
-    public boolean canContinueEnrollments() {
-        if (dryRun
-                || !fullHomologation()
-                || (phase != RunPhase.UNCERTAIN && phase != RunPhase.RUNNING)) {
-            return false;
-        }
-        var students = batches.stream().filter(b -> b.endpoint() == Endpoint.STUDENTS).toList();
-        return !students.isEmpty()
-                && students.stream().allMatch(b -> b.state() == BatchState.ACCEPTED)
-                && batches.stream().anyMatch(b -> b.state() == BatchState.UNCERTAIN)
-                && batches.stream().anyMatch(BatchDescriptor::untouchedEnrollment);
+    /** Indica registros retidos pela seleção incremental devido a tentativas anteriores. */
+    public boolean finishedWithHeldRecords() {
+        return (phase == RunPhase.COMPLETED || phase == RunPhase.SIMULATED)
+                && notices.stream().anyMatch(n -> n.code().equals("PREVIOUS_UNCONFIRMED"));
+    }
+
+    /** Indica requisições iniciadas cujo recebimento ainda não foi confirmado. */
+    public boolean hasUnconfirmed() {
+        return batches.stream().anyMatch(BatchDescriptor::unconfirmed);
+    }
+
+    /** Indica trabalho que pode seguir respeitando as dependências entre as fases. */
+    public boolean hasPendingWork() {
+        boolean confirmedStudent =
+                batches.stream()
+                        .anyMatch(
+                                b ->
+                                        b.endpoint() == Endpoint.STUDENTS
+                                                && b.state() == BatchState.ACCEPTED);
+        boolean unconfirmed = hasUnconfirmed();
+        return batches.stream()
+                .anyMatch(
+                        b ->
+                                b.state() == BatchState.PENDING
+                                        && (!unconfirmed || b.attempts() == 0)
+                                        && (b.endpoint() == Endpoint.STUDENTS || confirmedStudent));
     }
 
     /** Indica que a seleção contém ocorrências locais e lotes válidos para homologação. */

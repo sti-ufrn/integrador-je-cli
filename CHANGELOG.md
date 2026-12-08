@@ -22,14 +22,16 @@ A primeira versão pública está em preparação como `1.0.0-SNAPSHOT`.
   O padrão é sequencial. HTTP 429 pausa novos envios.
 - **Rejeições e evidências.** O relatório identifica campo, motivo e posição
   quando a resposta permite localizar o erro. O lote rejeitado inteiro fica
-  pendente. Cada resposta de erro é guardada separadamente por tentativa,
+  pendente. Cada resposta HTTP de erro no envio de um lote é guardada por tentativa,
   com acesso restrito. A equipe pode consultar cópias dos relatórios por grupo.
 - **Atualizações e recuperação.** Cargas completas ou incrementais, registro de
-  cortes e pendências, retomada por execução e conciliação de lotes com
-  resultado incerto. Relatórios disponíveis em texto, Markdown e JSON.
-  A ajuda avançada reúne `resolve` e `close`.
+  cortes e pendências. `resume` continua os lotes preparados após interrupções.
+  Correções na origem entram em nova carga. Tentativas incertas permanecem no
+  histórico e os relatórios permitem acompanhar a conferência em chamado externo.
 - **Distribuição.** JAR executável com Java 25, Maven Wrapper para construir a
-  partir do código-fonte e documentação do contrato de dados, configuração e operação.
+  partir do código-fonte e documentação do contrato de dados. O guia de uso
+  acompanha o ZIP como README e inclui cenários de diagnóstico, simulação, envio
+  e recuperação com exemplos para cada comando.
 - **Testes.** PostgreSQL e MariaDB com Docker Compose, massa fictícia compartilhada
   e serviço JE simulado. A homologação com o JE pode ser executada explicitamente
   por banco. O perfil de release acrescenta mutações, SBOM, licenças e

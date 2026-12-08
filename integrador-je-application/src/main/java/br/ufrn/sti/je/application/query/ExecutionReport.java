@@ -142,6 +142,11 @@ public record ExecutionReport(
     // Cada alternativa é verificada pelos testes de contrato/relatório.
     @SuppressWarnings("PMD.CyclomaticComplexity")
     private static String outcome(RunManifest run) {
+        if (run.finishedWithHeldRecords()) {
+            return run.dryRun()
+                    ? "simulação com registros retidos"
+                    : "concluída com registros retidos";
+        }
         return switch (run.phase()) {
             case COMPLETED ->
                     run.partialHomologation() ? "concluída com pendências locais" : "concluída";

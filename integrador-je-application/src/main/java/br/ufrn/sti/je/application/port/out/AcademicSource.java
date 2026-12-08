@@ -59,14 +59,4 @@ public interface AcademicSource {
         }
         extract(sink);
     }
-
-    /**
-     * Extrai os vínculos antes dos estudantes para reconstrução de pendências.
-     *
-     * @param window limites e referências pendentes
-     * @param sink consumidor dos registros extraídos
-     */
-    default void extractEnrollmentsFirst(SourceWindow window, Consumer<AcademicRecord> sink) {
-        throw new UnsupportedOperationException("Ordem de extração indisponível.");
-    }
 }

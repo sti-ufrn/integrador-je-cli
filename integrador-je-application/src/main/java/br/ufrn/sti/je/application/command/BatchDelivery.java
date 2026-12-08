@@ -47,9 +47,11 @@ final class BatchDelivery {
         return execute(initial, progress, false);
     }
 
-    RunManifest continueEnrollments(RunManifest initial, ExecutionProgress progress) {
-        scheduleNext();
-        return execute(initial, progress, true);
+    RunManifest resume(RunManifest initial, ExecutionProgress progress) {
+        if (initial.hasUnconfirmed()) {
+            scheduleNext();
+        }
+        return execute(initial, progress, initial.hasUnconfirmed());
     }
 
     private RunManifest execute(
@@ -88,7 +90,7 @@ final class BatchDelivery {
             CompletionService<Outcome> replies)
             throws InterruptedException, ExecutionException {
         for (Endpoint endpoint : Endpoint.values()) {
-            if (endpoint == Endpoint.ENROLLMENTS && !untouched) {
+            if (endpoint == Endpoint.ENROLLMENTS) {
                 run = selectEnrollments(run);
             }
             var batches =
@@ -97,7 +99,7 @@ final class BatchDelivery {
                                     b ->
                                             b.endpoint() == endpoint
                                                     && b.state() == BatchState.PENDING)
-                            .filter(b -> !untouched || b.untouchedEnrollment())
+                            .filter(b -> !untouched || b.attempts() == 0)
                             .iterator();
             run = phase(run, batches, progress, replies);
             if (stopped.get()) {
@@ -203,7 +205,8 @@ final class BatchDelivery {
                                             batch.id(),
                                             "TRANSPORT_UNCERTAIN",
                                             "Não foi possível confirmar o resultado do envio.",
-                                            "Conferir com o JE antes de resolver o lote.")));
+                                            "Anexar o relatório ao chamado e conferir o recebimento"
+                                                    + " com o JE.")));
         }
         if (!canContinue(result.state(), result.httpStatus())) {
             stopped.set(true);

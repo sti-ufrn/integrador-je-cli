@@ -24,8 +24,9 @@ flowchart LR
 
 As consultas devem incluir o estudante de cada matrícula selecionada. O CLI envia
 os lotes de estudantes antes dos de matrículas porque o JE precisa reconhecer o
-estudante para receber o vínculo. Cada lote comporta até 100 registros do mesmo
-tipo. O relatório registra o resultado comunicado pelo serviço de recebimento.
+estudante para receber o vínculo. O CLI exige o aceite do titular na própria
+execução antes de transmitir sua matrícula. Cada lote comporta até 100 registros
+do mesmo tipo. O relatório registra o resultado do serviço de recebimento.
 A visualização de informações no aplicativo do estudante é uma etapa distinta.
 
 Para elaborar as consultas, use o [dicionário de estudantes e matrículas](data-dictionary.md).
@@ -68,8 +69,8 @@ O Conjunto Mínimo de Dados da Educação apresenta o contexto da Jornada do
 Estudante. O manual de recebimento publicado pelo MEC em 2025 descreve uma
 integração mais ampla. Ambos ajudam a entender a iniciativa. O escopo deste
 CLI se limita ao cadastro de estudantes e às matrículas. Entre os materiais do
-piloto, a edição v2 descreve o fluxo completo. A edição v3 experimentou outra
-forma de apresentar as regras do cadastro de estudantes.
+piloto, as edições v2 e v3 são referências históricas. O contrato adotado para
+estudantes e matrículas está identificado abaixo.
 [Conjunto Mínimo de Dados da Educação](https://www.gov.br/mec/pt-br/jornadadoestudante/arquivos/CMDE_03.02.2023.pdf#page=6) ·
 [Manual de recebimento do MEC](https://www.gov.br/mec/pt-br/jornadadoestudante/arquivos/API_JE_24Jul2025.pdf).
 

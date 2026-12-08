@@ -188,13 +188,9 @@ public final class ComponentFactory {
      * @param source origem acadêmica
      * @param destination destino JE
      * @param store armazenamento de execuções
+     * @param settings parâmetros de execução e envio
      * @return serviço de integração configurado
      */
-    public IntegrationService service(
-            JdbcAcademicSource source, RestJeDestination destination, FileExecutionStore store) {
-        return service(source, destination, store, settings());
-    }
-
     public IntegrationService service(
             JdbcAcademicSource source,
             RestJeDestination destination,

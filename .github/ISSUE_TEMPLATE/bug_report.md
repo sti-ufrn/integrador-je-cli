@@ -8,11 +8,17 @@ assignees: ""
 
 ## Problema
 
+Para relatar uma vulnerabilidade, use o canal privado indicado na
+[política de segurança](https://github.com/sti-ufrn/integrador-je-cli/security/policy).
+Para falhas de operação, consulte primeiro o
+[guia de uso](https://github.com/sti-ufrn/integrador-je-cli/blob/develop/USAGE.md).
+
 Descreva o comportamento observado e o esperado.
 
 ## Reprodução
 
-Informe os passos, o comando executado e a versão do CLI. Use somente dados
+Informe os passos, o comando executado, o código de saída e a versão exibida por
+`./integrador-je --version`. Use somente dados
 fictícios e remova credenciais, tokens, dados pessoais e arquivos de estado.
 
 ## Ambiente e evidências

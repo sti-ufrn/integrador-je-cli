@@ -78,6 +78,18 @@ final class Preparation {
         }
     }
 
+    void hold(AcademicRecord record, String originalBatch) {
+        validateReference(record);
+        read.merge(record.endpoint(), 1L, Long::sum);
+        notices.add(
+                new Notice(
+                        record.endpoint().path() + "/referencia-" + record.sourceReference(),
+                        "PREVIOUS_UNCONFIRMED",
+                        "Registro retido por envio sem confirmação em " + originalBatch + ".",
+                        "Consultar o relatório da execução indicada e acompanhar no chamado"
+                                + " institucional."));
+    }
+
     private void validateReference(AcademicRecord record) {
         if ((incremental || record.sourceReference() != null)
                 && (record.sourceReference() == null

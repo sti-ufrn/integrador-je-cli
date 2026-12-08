@@ -12,7 +12,6 @@ import br.ufrn.sti.je.application.model.SourceWindow;
 import br.ufrn.sti.je.application.model.SyncState;
 import br.ufrn.sti.je.application.port.out.AcademicSource;
 import br.ufrn.sti.je.application.port.out.ExecutionStore;
-import br.ufrn.sti.je.application.query.RecoveryGuidance;
 import br.ufrn.sti.je.domain.model.AcademicRecord;
 import br.ufrn.sti.je.domain.model.Endpoint;
 import br.ufrn.sti.je.domain.validation.RecordValidator;
@@ -51,19 +50,12 @@ final class IncrementalPreparation {
     RunManifest prepare(
             boolean dryRun,
             ExecutionProgress progress,
-            BiFunction<RunManifest, ExecutionProgress, RunManifest> sender) {
-        return prepare(dryRun, progress, sender, null);
-    }
-
-    RunManifest prepare(
-            boolean dryRun,
-            ExecutionProgress progress,
             BiFunction<RunManifest, ExecutionProgress, RunManifest> sender,
-            String resumeId) {
-        RunManifest previous = previous();
-        validateResume(previous, resumeId);
+            List<RunManifest> history) {
+        RunManifest previous = previous(history);
+        var held = new UnconfirmedRecords(store, history, settings.identity());
         Map<Endpoint, List<String>> pending = pending(previous);
-        var window = window(previous, pending, resumeId);
+        var window = window(previous, pending);
         String id = UUID.randomUUID().toString();
         RunManifest run =
                 new RunManifest(
@@ -84,11 +76,16 @@ final class IncrementalPreparation {
         var preparation = new Preparation(store, validator, id, settings.batchSize(), true);
         progress.stage(ExecutionProgress.Stage.EXTRACTING);
         try {
-            if (resumeId == null) {
-                source.extract(window, preparation::accept);
-            } else {
-                extractPending(window, pending, preparation);
-            }
+            source.extract(
+                    window,
+                    record -> {
+                        String batch = held.batchFor(record);
+                        if (batch == null) {
+                            preparation.accept(record);
+                        } else {
+                            preparation.hold(record, batch);
+                        }
+                    });
             preparation.finish();
         } catch (OperationException exception) {
             run = preparation.apply(run, clock.instant());
@@ -136,8 +133,9 @@ final class IncrementalPreparation {
         return sender.apply(run, progress);
     }
 
-    private static void validateResume(RunManifest previous, String resumeId) {
-        if (resumeId != null && (previous == null || !previous.id().equals(resumeId))) {
+    void requireLatest(RunManifest run, List<RunManifest> history) {
+        RunManifest latest = previous(history);
+        if (latest == null || !latest.id().equals(run.id())) {
             throw new OperationException(
                     "NOT_RESUMABLE",
                     "Somente a execução incremental mais recente pode ser retomada.",
@@ -145,12 +143,8 @@ final class IncrementalPreparation {
         }
     }
 
-    private SourceWindow window(
-            RunManifest previous, Map<Endpoint, List<String>> pending, String resumeId) {
-        Instant cutoff =
-                resumeId == null
-                        ? source.currentTime()
-                        : previous.syncState().cutoffs().get(Endpoint.STUDENTS);
+    private SourceWindow window(RunManifest previous, Map<Endpoint, List<String>> pending) {
+        Instant cutoff = source.currentTime();
         Map<Endpoint, Instant> since = previous == null ? Map.of() : previous.syncState().cutoffs();
         if (since.values().stream().anyMatch(cutoff::isBefore)) {
             throw new OperationException(
@@ -190,35 +184,7 @@ final class IncrementalPreparation {
         return run;
     }
 
-    private void extractPending(
-            SourceWindow window, Map<Endpoint, List<String>> pending, Preparation preparation) {
-        Set<String> studentIds =
-                new java.util.HashSet<>(pending.getOrDefault(Endpoint.STUDENTS, List.of()));
-        Set<String> enrollmentIds =
-                new java.util.HashSet<>(pending.getOrDefault(Endpoint.ENROLLMENTS, List.of()));
-        Set<String> studentKeys = new java.util.HashSet<>();
-        List<AcademicRecord> enrollments = new ArrayList<>();
-        source.extractEnrollmentsFirst(
-                window,
-                record -> {
-                    if (record.endpoint() == Endpoint.ENROLLMENTS
-                            && enrollmentIds.contains(record.sourceReference())) {
-                        enrollments.add(record);
-                        studentKeys.add(record.studentKey());
-                    } else if (record.endpoint() == Endpoint.STUDENTS
-                            && (studentIds.contains(record.sourceReference())
-                                    || studentKeys.contains(record.studentKey()))) {
-                        preparation.accept(record);
-                    }
-                });
-        enrollments.forEach(preparation::accept);
-    }
-
-    private RunManifest previous() {
-        List<RunManifest> runs = store.list();
-        for (RunManifest run : runs) {
-            checkPrevious(run);
-        }
+    private RunManifest previous(List<RunManifest> runs) {
         Set<String> parents = new java.util.HashSet<>();
         runs.stream()
                 .filter(run -> !run.dryRun() && run.syncState() != null)
@@ -272,28 +238,6 @@ final class IncrementalPreparation {
         }
     }
 
-    private static void checkPrevious(RunManifest run) {
-        if (run.dryRun()) {
-            return;
-        }
-        if (run.batches().stream()
-                .anyMatch(
-                        batch ->
-                                batch.state() == BatchState.IN_FLIGHT
-                                        || batch.state() == BatchState.UNCERTAIN)) {
-            throw new OperationException("UNCERTAIN", RecoveryGuidance.next(run), 5);
-        }
-        if (run.syncState() == null
-                && !run.phase().terminal()
-                && !(run.phase() == RunPhase.PREPARING && run.batches().isEmpty())) {
-            throw new OperationException(
-                    "PENDING_RUN",
-                    "Existe execução anterior sem estado incremental. "
-                            + RecoveryGuidance.next(run),
-                    3);
-        }
-    }
-
     private void checkContext(RunManifest latest) {
         if (latest != null
                 && (!latest.identity().equals(settings.identity())
@@ -316,7 +260,7 @@ final class IncrementalPreparation {
                     .pending()
                     .forEach((endpoint, ids) -> refs.get(endpoint).addAll(ids));
             for (BatchDescriptor batch : previous.batches()) {
-                if (batch.state() != BatchState.ACCEPTED) {
+                if (batch.state() != BatchState.ACCEPTED && !batch.unconfirmed()) {
                     addPendingBatch(previous, batch, refs.get(batch.endpoint()));
                 }
             }
