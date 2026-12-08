@@ -57,8 +57,10 @@ import sys
 
 report = json.loads(Path(sys.argv[1]).read_text())
 identity = report['identity']
+policy = Path('integrador-je-application/src/main/resources/br/ufrn/sti/je/application/model/MecOrigins.properties')
+origin = dict(line.split('=', 1) for line in policy.read_text().splitlines())['homologation']
 if (identity['environment'] != 'homologation'
-        or identity['target'] not in ('https://hmg-jornadadoestudante.mec.gov.br', 'https://hmg-jornadadoestudante.mec.gov.br:443')):
+        or identity['target'] not in (origin, origin + ':443')):
     sys.exit('Envio cancelado. Configure JE_ENVIRONMENT=homologation e a URL do JE de homologação.')
 expected = [('STUDENTS', 100), ('STUDENTS', 5), ('ENROLLMENTS', 100), ('ENROLLMENTS', 5)]
 if [(batch['endpoint'], batch['count']) for batch in report['batches']] != expected:

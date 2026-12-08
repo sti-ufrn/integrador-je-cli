@@ -41,22 +41,26 @@ class ConfigurationTest {
                     "https://example.test#secret",
                     "bad target"
                 }) {
-            assertThatThrownBy(() -> factory(target, "UFRN", 1).settings())
+            assertThatThrownBy(() -> factory(target, "UFRN", 1).settings(true))
                     .isInstanceOf(OperationException.class)
                     .hasMessageNotContaining("secret");
         }
-        assertThat(factory("https://EXAMPLE.test:443/", "UFRN", 100).settings().identity().target())
+        assertThat(
+                        factory("https://EXAMPLE.test:443/", "UFRN", 100)
+                                .settings(true)
+                                .identity()
+                                .target())
                 .isEqualTo("https://example.test:443");
     }
 
     @Test
     void institutionAndBatchSizeMustBeUsableBeforeSideEffects() {
         for (String label : new String[] {null, "", " ", "UFRN\nother", "a".repeat(65)}) {
-            assertThatThrownBy(() -> factory("https://example.test", label, 1).settings())
+            assertThatThrownBy(() -> factory("https://example.test", label, 1).settings(true))
                     .isInstanceOf(OperationException.class);
         }
         for (int size : new int[] {0, 101}) {
-            assertThatThrownBy(() -> factory("https://example.test", "UFRN", size).settings())
+            assertThatThrownBy(() -> factory("https://example.test", "UFRN", size).settings(true))
                     .isInstanceOf(OperationException.class);
         }
         assertThatThrownBy(() -> factory("https://example.test", "UFRN", 1).destination())

@@ -32,7 +32,7 @@ cmp USAGE.md "$extracted/README.md"
 test -x "$extracted/integrador-je"
 run_cli() {
     env -i PATH="$PATH" JAVA_HOME="${JAVA_HOME:-}" HOME="$work" LANG=en_US.UTF-8 \
-        JE_INSTITUTION=teste JE_BASE_URL=https://example.invalid SOURCE_USERNAME=teste SOURCE_PASSWORD=teste \
+        JE_INSTITUTION=teste SOURCE_USERNAME=teste SOURCE_PASSWORD=teste \
         "$extracted/integrador-je" "$@"
 }
 if [[ $(run_cli --version) != "Integrador JE CLI $version" ]]; then

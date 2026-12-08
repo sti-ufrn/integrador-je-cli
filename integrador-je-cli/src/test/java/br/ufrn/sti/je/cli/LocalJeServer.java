@@ -25,13 +25,14 @@ record LocalJeServer(
         SSLContext tls = localTls(directory);
         HttpsServer server = HttpsServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.setHttpsConfigurator(new HttpsConfigurator(tls));
+        List<String> paths = new CopyOnWriteArrayList<>();
         server.createContext(
                 "/api/recebimento/swagger-ui/index.html",
                 exchange -> {
+                    paths.add(exchange.getRequestURI().getPath());
                     exchange.sendResponseHeaders(200, -1);
                     exchange.close();
                 });
-        List<String> paths = new CopyOnWriteArrayList<>();
         List<String> bodies = new CopyOnWriteArrayList<>();
         server.createContext(
                 "/",

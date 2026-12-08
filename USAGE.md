@@ -50,7 +50,8 @@ Mantenha o estado de cada combinação de instituição e ambiente em uma pasta 
 | Variável | O que configurar |
 | --- | --- |
 | `JE_INSTITUTION` | Identificador local da instituição, como sua sigla. |
-| `JE_ENVIRONMENT` e `JE_BASE_URL` | O ambiente padrão é `homologation`. Informe em `JE_BASE_URL` a origem HTTPS autorizada pelo Jornada, sem incluir as rotas. Mudar somente o nome do ambiente mantém a mesma URL. |
+| `JE_ENVIRONMENT` | Identifica o ambiente da execução. O padrão é `homologation`. |
+| `JE_BASE_URL` | Origem HTTPS fornecida pelo Jornada para a instituição, obrigatória para login, envio e retomada. Informe somente a origem, sem rotas, parâmetros ou credenciais. O CLI não escolhe uma URL pelo nome do ambiente. |
 | `SOURCE_JDBC_URL` | Uma origem por execução. Exemplo PostgreSQL: `jdbc:postgresql://localhost:5432/academico`. Em MariaDB: `jdbc:mariadb://localhost:3306/academico`. |
 | `SOURCE_USERNAME` e `SOURCE_PASSWORD` | Conta do banco com acesso de leitura às duas consultas. |
 | `SOURCE_STUDENTS_QUERY` e `SOURCE_ENROLLMENTS_QUERY` | Os padrões são `queries/sigaa/students.sql` e `queries/sigaa/enrollments.sql`, as consultas do SIGAA incluídas no pacote. Ajuste os caminhos para usar suas próprias consultas. |
@@ -114,8 +115,9 @@ Leia os cinco resultados em `stderr`.
 | Consulta de estudantes | Com JDBC disponível, prepara o SQL e confere os parâmetros, os aliases e os tipos JDBC. |
 | Consulta de matrículas | Faz a mesma conferência para o segundo SQL, independentemente do resultado do primeiro. |
 
-O login é testado mesmo se o Swagger ou o banco falhar. Sem credenciais do
-JE, aparece `NÃO TESTADA` e há erro de configuração. Sem acesso ao banco, as
+A consulta ao Swagger ocorre somente em `--test-conn`. O diagnóstico tenta o login
+mesmo quando o Swagger está bloqueado ou o banco falha. Sem `JE_BASE_URL` ou
+sem credenciais do JE, o login aparece como `NÃO TESTADA` e há erro de configuração. Sem acesso ao banco, as
 duas consultas ficam sem teste. Os indicadores são `OK`, `AVISO`, `FALHA` e
 `NÃO TESTADA`. Com o wrapper em um terminal, o diagnóstico usa cores.
 Para obter texto simples, use `NO_COLOR=1 ./integrador-je --test-conn`.
@@ -129,7 +131,9 @@ Em caso de recusa, confirme o acesso com o gestor antes de repetir.
 **Antes do envio**, simule as consultas. O CLI lê os registros em uma transação
 somente de leitura, valida os valores e vínculos e grava o relatório e as
 pendências. Confira os totais de estudantes e matrículas, inclusive quando a
-simulação terminar com código 0.
+simulação terminar com código 0. O dry-run funciona sem URL e sem credenciais
+do JE. Para simular com as mesmas regras da carga completa de homologação,
+configure `JE_ENVIRONMENT=homologation` e a origem oficial em `JE_BASE_URL`.
 
 ```bash
 ./integrador-je run --dry-run --verbose
@@ -163,17 +167,18 @@ padrão é `1s` com `homologation` e o host oficial do MEC, e `0s` nos demais
 destinos. Em série, o intervalo conta após a resposta. Em paralelo, vale
 entre os inícios de envio de todos os lotes. A simulação dispensa essa espera.
 
-**Para contornar uma falha do diagnóstico preliminar**, `--skip-conn-check`
-pula apenas essa etapa. Por exemplo, para tentar a leitura da origem diretamente:
+**Para tentar a leitura da origem diretamente**, use `--skip-conn-check`.
+A opção pula o pré-teste JDBC de `run`, inclusive na simulação.
 
 ```bash
 ./integrador-je run --dry-run --skip-conn-check
 ```
 
-Em `run`, o pré-teste usa JDBC e Swagger. Na simulação, usa apenas JDBC.
-Em `resume`, testa o destino. No incremental, também confere a identidade da origem e as consultas configuradas, sem abrir uma sessão JDBC. A opção
-preserva a validação dos dados, a autenticação necessária ao envio e as regras
-de retomada. É incompatível com `--test-conn`.
+O envio e a retomada acessam diretamente a API configurada e podem prosseguir
+mesmo quando o Swagger está indisponível. A opção preserva a exigência de URL
+para o envio, a autenticação e a validação dos dados. É incompatível com
+`--test-conn`. Na retomada incremental, o CLI também confere a identidade da
+origem e as consultas configuradas, sem abrir uma sessão JDBC.
 
 ## Consultar os relatórios
 

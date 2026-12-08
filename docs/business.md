@@ -80,6 +80,7 @@ Educação Superior* do Bridge/UFSC.
 O esquema descreve duas operações de recebimento, com dez campos de estudantes
 e oito de matrículas, e exige autenticação Bearer JWT. O acesso à documentação
 pode depender da liberação do IP da instituição.
+[Swagger de homologação do MEC](https://hmg-jornadadoestudante.mec.gov.br/api/recebimento/swagger-ui/index.html).
 
 O OpenAPI define as rotas e os tipos JSON. A v5 complementa o esquema com a
 obrigatoriedade dos campos, os códigos e as regras de validação dos lotes.
@@ -90,6 +91,3 @@ O gestor do MEC cadastra até dez IPs autorizados por instituição. O login em
 O token tem validade de três horas. A v5 prevê inativação da credencial após
 cinco tentativas incorretas. Em caso de recusa, verifique o motivo com o gestor
 antes de repetir o login.
-
-[Swagger de homologação](https://hmg-jornadadoestudante.mec.gov.br/api/recebimento/swagger-ui/index.html) ·
-[Esquema OpenAPI de homologação](https://hmg-jornadadoestudante.mec.gov.br/api/recebimento/je-docs).

@@ -21,8 +21,8 @@ iniciadas antes de um corte que só ficam visíveis no banco depois da leitura.
 
 ## Carga completa na homologação do MEC
 
-Quando o ambiente é `homologation` e o destino é
-`https://hmg-jornadadoestudante.mec.gov.br`, os registros inválidos e os
+Quando o ambiente é `homologation` e a origem HTTPS configurada corresponde
+à homologação oficial do MEC, os registros inválidos e os
 vínculos sem estudante válido ficam no CSV. O CLI permite transmitir os
 demais. Confira as contagens mesmo quando a simulação passar. Uma nova
 seleção pode incluir registros já enviados e corrigidos. O relatório indica

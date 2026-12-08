@@ -6,9 +6,9 @@ Todas as colunas das duas consultas devem existir. Nas três indicadas como
 opcionais, a origem pode retornar SQL `NULL` e o CLI omite a propriedade no JSON.
 A coluna técnica opcional `__source_reference` serve para localizar pendências
 na instituição e fica fora do contrato transmitido.
-O [esquema OpenAPI do JE](https://hmg-jornadadoestudante.mec.gov.br/api/recebimento/je-docs)
-define os campos e os tipos JSON. As tabelas 1 e 5 e as seções 2.1 e 3.1 da
+O esquema OpenAPI do JE define os campos e os tipos JSON. As tabelas 1 e 5 e as seções 2.1 e 3.1 da
 documentação v5 do Bridge/UFSC definem a obrigatoriedade e as regras de negócio.
+[Referências e versão do contrato](business.md#alcance-das-referências-públicas).
 
 ## Estudantes
 

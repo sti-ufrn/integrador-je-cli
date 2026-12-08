@@ -19,6 +19,7 @@ import java.io.PrintStream;
 import java.net.URI;
 import java.time.Clock;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 /** Compõe os adaptadores e as configurações necessários aos comandos do CLI. */
 @Component
@@ -35,17 +36,22 @@ public final class ComponentFactory {
     /**
      * Valida e reúne a identidade, o tamanho dos lotes e a versão da execução.
      *
+     * @param destinationRequired exige um destino explícito para operações com o JE
      * @return configuração da execução
      */
-    public RunSettings settings() {
-        jeSettings();
+    public RunSettings settings(boolean destinationRequired) {
+        var destination = properties.destination();
+        JeSettings.validateDurations(destination.tokenValidity(), destination.timeout());
+        String url = destination.baseUrl();
+        String origin =
+                destinationRequired || StringUtils.hasText(url) ? target(url).toString() : "";
         requireLabel(properties.institution(), "JE_INSTITUTION");
         requireLabel(properties.environment(), "JE_ENVIRONMENT");
         return new RunSettings(
                 new RunIdentity(
                         properties.institution(),
                         properties.environment(),
-                        target().toString(),
+                        origin,
                         "mec-v1-doc-v5"),
                 properties.batchSize(),
                 BuildInfo.VERSION);
@@ -61,9 +67,9 @@ public final class ComponentFactory {
         return new JdbcAcademicSource(settings, dialect(settings.jdbcUrl()));
     }
 
-    /** Verifica apenas os serviços exigidos, antes de criar uma execução. */
-    public int checkConnections(boolean source, boolean destination, PrintStream err) {
-        return connections(source, destination).report(err);
+    /** Confere a conexão JDBC antes de reler a origem. */
+    public int checkSourceConnection(PrintStream err) {
+        return sourceConnection().report(err);
     }
 
     /** Verifica JDBC, Swagger, login no JE e os metadados de cada SQL. */
@@ -81,7 +87,9 @@ public final class ComponentFactory {
                                 + " registros";
                     });
         }
-        return connections(true, true).diagnose(err, queries, this::checkLogin);
+        var checks = sourceConnection();
+        checks.destination(properties.destination().baseUrl());
+        return checks.diagnose(err, queries, this::checkLogin);
     }
 
     private String checkLogin() {
@@ -95,20 +103,15 @@ public final class ComponentFactory {
         return sourceSettings(Math.min(10, properties.source().timeoutSeconds()));
     }
 
-    private ConnectionCheck connections(boolean source, boolean destination) {
+    private ConnectionCheck sourceConnection() {
         var checks = new ConnectionCheck(10);
-        if (source) {
-            checks.source(
-                    properties.source().jdbcUrl(),
-                    () -> {
-                        var settings = diagnosticSettings();
-                        JdbcAcademicSource.checkConnection(settings, dialect(settings.jdbcUrl()));
-                        return "conexão JDBC confirmada";
-                    });
-        }
-        if (destination) {
-            checks.destination(properties.destination().baseUrl());
-        }
+        checks.source(
+                properties.source().jdbcUrl(),
+                () -> {
+                    var settings = diagnosticSettings();
+                    JdbcAcademicSource.checkConnection(settings, dialect(settings.jdbcUrl()));
+                    return "conexão JDBC confirmada";
+                });
         return checks;
     }
 
@@ -157,20 +160,19 @@ public final class ComponentFactory {
      * @return adaptador HTTP do destino
      */
     public RestJeDestination destination(ExecutionProgress progress) {
+        var destination = properties.destination();
+        var origin = target(destination.baseUrl());
         required(credentials.jeUsername(), "JE_USERNAME");
         required(credentials.jePassword(), "JE_PASSWORD");
-        return new RestJeDestination(jeSettings(), clock, progress);
-    }
-
-    private JeSettings jeSettings() {
-        var destination = properties.destination();
-        return new JeSettings(
-                target(),
-                credentials.jeUsername(),
-                credentials.jePassword(),
-                BuildInfo.USER_AGENT,
-                destination.tokenValidity(),
-                destination.timeout());
+        var settings =
+                new JeSettings(
+                        origin,
+                        credentials.jeUsername(),
+                        credentials.jePassword(),
+                        BuildInfo.USER_AGENT,
+                        destination.tokenValidity(),
+                        destination.timeout());
+        return new RestJeDestination(settings, clock, progress);
     }
 
     /**
@@ -198,10 +200,6 @@ public final class ComponentFactory {
             RunSettings settings) {
         return new IntegrationService(
                 source, destination, store, new RecordValidator(clock), clock, settings);
-    }
-
-    private URI target() {
-        return target(properties.destination().baseUrl());
     }
 
     static URI target(String url) {

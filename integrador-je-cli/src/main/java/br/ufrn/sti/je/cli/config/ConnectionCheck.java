@@ -14,6 +14,7 @@ import java.sql.SQLException;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
@@ -85,7 +86,7 @@ final class ConnectionCheck {
     }
 
     private static URI addressUri(String url) {
-        return URI.create(url.replaceFirst("^jdbc:", "").split("[?#]", 2)[0]);
+        return URI.create(Objects.toString(url, "").replaceFirst("^jdbc:", "").split("[?#]", 2)[0]);
     }
 
     private Result https(URI target) throws java.io.IOException, InterruptedException {

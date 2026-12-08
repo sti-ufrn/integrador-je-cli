@@ -23,7 +23,8 @@ e as versões seguem o [Versionamento Semântico 2.0.0](https://semver.org/lang/
   SQL. `--test-conn` testa a conexão com o banco, a estrutura das consultas,
   o Swagger e o login no Jornada do Estudante. Com `run --dry-run`, a equipe
   valida os registros e os vínculos e consulta as pendências antes de enviar.
-- **Envio ao MEC.** `run` envia até 100 registros por lote, primeiro os
+- **Envio ao MEC.** A instituição informa a origem HTTPS em `JE_BASE_URL`
+  para autenticar e enviar. `run` envia até 100 registros por lote, primeiro os
   estudantes e depois as matrículas dos titulares aceitos na mesma execução.
   O padrão é um lote por vez, com paralelismo e intervalo configuráveis.
   Na carga completa em homologação do MEC, os registros válidos podem seguir

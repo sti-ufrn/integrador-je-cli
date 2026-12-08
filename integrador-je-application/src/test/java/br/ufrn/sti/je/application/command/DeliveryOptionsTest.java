@@ -14,6 +14,26 @@ class DeliveryOptionsTest {
                     "teste", "homologation", "https://hmg-jornadadoestudante.mec.gov.br", "v1");
 
     @Test
+    void onlyTheOfficialOriginAndEnvironmentEnableHomologation() {
+        assertThat(
+                        new RunIdentity("teste", "homologation", mec.target() + ":443", "v1")
+                                .mecHomologation())
+                .isTrue();
+        for (String other :
+                new String[] {
+                    "",
+                    "https://example.test",
+                    mec.target() + ":8443",
+                    mec.target() + ".example.test"
+                }) {
+            assertThat(new RunIdentity("teste", "homologation", other, "v1").mecHomologation())
+                    .isFalse();
+        }
+        assertThat(new RunIdentity("teste", "production", mec.target(), "v1").mecHomologation())
+                .isFalse();
+    }
+
+    @Test
     void validatesBoundsAndPreservesDefaults() {
         assertThat(DeliveryOptions.parse("1", null, mec)).isEqualTo(new DeliveryOptions(1, 1000));
         assertThat(DeliveryOptions.parse("100", "0s", mec)).isEqualTo(new DeliveryOptions(100, 0));

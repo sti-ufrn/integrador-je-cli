@@ -91,7 +91,11 @@ class SharedFixtureIT {
                             "[OK         ] Consulta de estudantes",
                             "[OK         ] Consulta de matrículas");
             assertThat(je.paths())
-                    .containsExactly("/api/recebimento/auth/login", "/api/recebimento/auth/login");
+                    .containsExactly(
+                            "/api/recebimento/swagger-ui/index.html",
+                            "/api/recebimento/auth/login",
+                            "/api/recebimento/swagger-ui/index.html",
+                            "/api/recebimento/auth/login");
             je.paths().clear();
             je.bodies().clear();
             assertThat(directory.resolve("state")).doesNotExist();

@@ -390,6 +390,7 @@ class CliWorkflowIT {
 
     @Test
     void verboseAuthenticationFailureAndResumeKeepTheirExitAndSequence() {
+        swaggerStatus = 503;
         authStatus = 401;
         assertThat(cli("run", "--verbose", "--format", "json")).isEqualTo(4);
         assertThat(stderr).contains("HTTP 401", "não confirmada").doesNotContain("Enviando lote");
@@ -409,6 +410,7 @@ class CliWorkflowIT {
                                 "json"))
                 .isZero();
         assertThat(stderr).contains("Retomada", "HTTP 200");
+        assertThat(diagnostics).isEmpty();
         assertThat(report().path("exitCode").asInt()).isZero();
     }
 
@@ -428,7 +430,7 @@ class CliWorkflowIT {
         assertThat(cli("--about")).isZero();
         assertThat(cli("--test-conn")).isZero();
         assertThat(cli("run", "--format", "json")).isZero();
-        assertThat(diagnostics).containsExactly("GET", "GET");
+        assertThat(diagnostics).containsExactly("GET");
         assertThat(paths)
                 .containsExactly(
                         "/api/recebimento/auth/login",
@@ -437,15 +439,15 @@ class CliWorkflowIT {
                         "/api/v1/recebimento/matriculas");
         String expected = "integrador-je-cli/" + System.getProperty("cli.version");
         assertThat(userAgents)
-                .hasSize(6)
+                .hasSize(5)
                 .allSatisfy(values -> assertThat(values).containsExactly(expected));
     }
 
     @Test
     void defaultModeDoesNotPrintProgress() {
         assertThat(cli("run", "--format", "json")).isZero();
-        assertThat(stderr.lines().count()).isEqualTo(2);
-        assertThat(stderr).contains("conexão JDBC confirmada", "HTTPS respondeu HTTP 200");
+        assertThat(stderr.lines().count()).isEqualTo(1);
+        assertThat(stderr).contains("conexão JDBC confirmada");
         assertThat(report().path("exitCode").asInt()).isZero();
     }
 
@@ -607,7 +609,7 @@ class CliWorkflowIT {
     }
 
     @Test
-    void deniedAccessBlocksSendingAndAllowsExplicitBypass() {
+    void deniedSwaggerIsReportedOnlyByExplicitDiagnosis() {
         swaggerStatus = 403;
         assertThat(cli("--help")).isZero();
         assertThat(stdout).contains("(STI)\n\nUso:");
@@ -617,13 +619,59 @@ class CliWorkflowIT {
         assertThat(cli("--about", "--skip-conn-check")).isZero();
         assertThat(stdout).doesNotContain("[source-", "[destination-");
         assertThat(stderr).isEmpty();
-        assertThat(cli("run")).isEqualTo(4);
-        assertThat(stderr).contains("CONNECTION_CHECK", "--skip-conn-check", "HTTP 403");
-        assertThat(paths).isEmpty();
-        assertThat(directory.resolve("state")).doesNotExist();
-        assertThat(cli("run", "--skip-conn-check", "--format", "json")).isZero();
+        assertThat(cli("--test-conn")).isEqualTo(4);
+        assertThat(stderr).contains("HTTP 403", "[OK         ] Autenticação JE");
+        assertThat(paths).containsExactly("/api/recebimento/auth/login");
+        paths.clear();
+        assertThat(cli("run", "--format", "json")).isZero();
         assertThat(report().path("exitCode").asInt()).isZero();
+        assertThat(paths)
+                .containsExactly(
+                        "/api/recebimento/auth/login",
+                        "/api/v1/recebimento/estudantes",
+                        "/api/v1/recebimento/matriculas");
         assertThat(diagnostics).containsExactly("GET");
+    }
+
+    @Test
+    void missingDestinationAllowsLocalWorkAndStopsRemoteOperations() {
+        environment.remove("JE_BASE_URL");
+        assertThat(cli("validate", "--connect-source")).isZero();
+        assertThat(cli("run", "--dry-run", "--format", "json")).isZero();
+        assertThat(report().path("identity").path("target").asString()).isEmpty();
+        String id = report().path("runId").asString();
+        assertThat(cli("report", "--run-id", id)).isZero();
+        for (String[] args :
+                new String[][] {
+                    {"run"},
+                    {"run", "--skip-conn-check"},
+                    {"resume", "--run-id", id},
+                    {"validate", "--authenticate"},
+                    {"--test-conn"}
+                }) {
+            assertThat(cli(args)).as(String.join(" ", args)).isEqualTo(2);
+            assertThat(stderr).contains("JE_BASE_URL");
+        }
+        assertThat(stderr)
+                .contains(
+                        "[OK         ] Origem",
+                        "[OK         ] Consulta de estudantes",
+                        "[OK         ] Consulta de matrículas",
+                        "[NÃO TESTADA] Autenticação JE");
+        assertThat(paths).isEmpty();
+        assertThat(diagnostics).isEmpty();
+    }
+
+    @Test
+    void failedJdbcPrecheckCanBeSkippedButExtractionStillRequiresTheSource() {
+        environment.put("SOURCE_JDBC_URL", "jdbc:postgresql://127.0.0.1:1/db");
+        assertThat(cli("run")).isEqualTo(4);
+        assertThat(stderr).contains("CONNECTION_CHECK", "--skip-conn-check");
+        assertThat(directory.resolve("state")).doesNotExist();
+        assertThat(cli("run", "--dry-run", "--skip-conn-check")).isNotZero();
+        assertThat(stderr).doesNotContain("CONNECTION_CHECK");
+        assertThat(paths).isEmpty();
+        assertThat(diagnostics).isEmpty();
     }
 
     @Test

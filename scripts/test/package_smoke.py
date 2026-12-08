@@ -109,7 +109,7 @@ def exercise(archive, tmp, port, dbname):
         assert (app / shipped).read_bytes() == (ROOT / shipped).read_bytes()
         shutil.copyfile(SQL / f"{kind}-mec.sql", tmp / f"{kind}.sql")
     (app / ".env").write_text(
-        f"JE_INSTITUTION=teste\nJE_BASE_URL=https://example.invalid\n"
+        "JE_INSTITUTION=teste\n"
         f"SOURCE_JDBC_URL=jdbc:postgresql://127.0.0.1:{port}/{dbname}\n"
         "SOURCE_USERNAME=fixture\nSOURCE_PASSWORD=fixture\n"
         f"SOURCE_STUDENTS_QUERY={tmp / 'students.sql'}\n"
@@ -119,6 +119,7 @@ def exercise(archive, tmp, port, dbname):
     cli("validate")
     run = json.loads(cli("run", "--dry-run", "--format", "json"))
     report = json.loads(cli("report", "--run-id", run["runId"], "--format", "json"))
+    assert run["identity"]["target"] == ""
     assert report["runId"] == run["runId"] and report["exitCode"] == 0
     assert len(report["counts"]) == 2 and all(
         c["read"] == 1 and c["attempts"] == 0 and c["rejectedLocal"] == 0

@@ -21,6 +21,11 @@ public record JeSettings(
         Duration tokenValidity,
         Duration timeout) {
     public JeSettings {
+        validateDurations(tokenValidity, timeout);
+    }
+
+    /** Confere os prazos de acesso, inclusive na validação local da configuração. */
+    public static void validateDurations(Duration tokenValidity, Duration timeout) {
         if (tokenValidity == null
                 || tokenValidity.isNegative()
                 || tokenValidity.isZero()

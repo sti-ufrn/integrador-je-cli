@@ -9,12 +9,6 @@
     },
     "version": "v1"
   },
-  "servers": [
-    {
-      "url": "https://hmg-jornadadoestudante.mec.gov.br",
-      "description": "Generated server url"
-    }
-  ],
   "security": [
     {
       "bearer-jwt": []

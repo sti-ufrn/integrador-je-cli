@@ -38,7 +38,7 @@ public final class CliCommands {
             @Option(longName = "authenticate", defaultValue = "false") boolean authenticate,
             @Option(longName = "verbose", defaultValue = "false") boolean verbose) {
         var progress = io.progress(verbose);
-        factory.settings();
+        factory.settings(authenticate);
         progress.stage(ExecutionProgress.Stage.CONFIGURED);
         var source = factory.source();
         if (connectSource) {
@@ -82,12 +82,12 @@ public final class CliCommands {
             @Option(longName = "batch-interval") String interval,
             @Option(longName = "verbose", defaultValue = "false") boolean verbose) {
         validateFormat(format);
-        var settings = factory.settings().withDelivery(parallelism, interval);
+        var settings = factory.settings(!dryRun).withDelivery(parallelism, interval);
         var progress = io.progress(verbose);
         progress.stage(ExecutionProgress.Stage.CONFIGURED);
         var source = factory.source();
         try (var destination = dryRun ? null : factory.destination(progress)) {
-            checkConnections(true, !dryRun);
+            checkSourceConnection();
             var store = factory.store();
             RunManifest run =
                     factory.service(source, destination, store, settings).run(dryRun, progress);
@@ -116,7 +116,7 @@ public final class CliCommands {
             @Option(longName = "batch-interval") String interval,
             @Option(longName = "verbose", defaultValue = "false") boolean verbose) {
         validateFormat(format);
-        var settings = factory.settings().withDelivery(parallelism, interval);
+        var settings = factory.settings(true).withDelivery(parallelism, interval);
         var progress = io.progress(verbose);
         var identity = settings.identity();
         var store = factory.store();
@@ -133,7 +133,6 @@ public final class CliCommands {
         progress.stage(ExecutionProgress.Stage.CONFIGURED);
         try (var destination = factory.destination(progress)) {
             var source = previous.syncState() == null ? null : factory.source();
-            checkConnections(false, true);
             RunManifest run =
                     factory.service(source, destination, store, settings).resume(runId, progress);
             print(run, store, format);
@@ -163,11 +162,11 @@ public final class CliCommands {
         }
     }
 
-    private void checkConnections(boolean source, boolean destination) {
+    private void checkSourceConnection() {
         if (io.skipConnectionCheck) {
             return;
         }
-        int code = factory.checkConnections(source, destination, io.err);
+        int code = factory.checkSourceConnection(io.err);
         if (code != 0) {
             throw new OperationException(
                     "CONNECTION_CHECK",

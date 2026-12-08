@@ -34,9 +34,10 @@ final class HelpText {
               help | --help       Exibir esta ajuda.
               --about             Ver descrição, repositório e contato institucional.
               --version | version Ver a versão sem testar conexões.
-              --skip-conn-check   Pular o diagnóstico automático.
+              --skip-conn-check   Pular o pré-teste JDBC de run, inclusive na simulação.
 
             O --test-conn tenta o login uma vez. Em caso de recusa, confira o acesso antes de repetir.
+            Para autenticar ou enviar, configure JE_BASE_URL com a origem HTTPS autorizada.
             Variáveis do ambiente prevalecem sobre o .env. Consulte o README para configurar.
             Saída: 0 sucesso, 2 uso/configuração, 3 rejeição/pendência, 4 falha operacional, 5 incerto.
             """;

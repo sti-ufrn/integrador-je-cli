@@ -70,18 +70,18 @@ test -e .env || (umask 077 && cp .env.example .env)
 - Credenciais institucionais e acesso HTTPS ao ambiente JE configurado.
 - Código de curso reconhecido pelo JE em cada matrícula.
 
-O CLI usa as seguintes rotas na origem HTTPS configurada em `JE_BASE_URL`.
+Informe em `JE_BASE_URL` a origem HTTPS fornecida pelo Jornada para a instituição.
+O CLI usa as seguintes rotas relativas a essa origem.
 
 | Operação | Rota |
 | --- | --- |
-| Autenticação | `/api/recebimento/auth/login` |
-| Estudantes | `/api/v1/recebimento/estudantes` |
-| Matrículas | `/api/v1/recebimento/matriculas` |
+| Autenticação | `POST /api/recebimento/auth/login` |
+| Estudantes | `POST /api/v1/recebimento/estudantes` |
+| Matrículas | `POST /api/v1/recebimento/matriculas` |
 
-O contrato OpenAPI do MEC
-publica as duas rotas de dados. A rota de login segue as instruções de credenciamento do Jornada.
 A instituição deve validar o mapeamento das consultas, inclusive a
 correspondência entre os códigos de curso do SIGAA e os reconhecidos pelo JE.
+[Contrato e referências do Jornada](docs/business.md#alcance-das-referências-públicas).
 
 ## Autenticação e Configuração
 
@@ -174,8 +174,9 @@ parâmetros da carga incremental.
 As duas suítes carregam a [mesma massa fictícia](integrador-je-cli/src/test/resources/sql/academic/seed.sql)
 em bancos temporários e enviam a um serviço HTTPS local. O cenário de referência
 usa 105 estudantes e 105 matrículas, em lotes de 100 e 5 por endpoint. As
-suítes conferem o JSON com o [OpenAPI do MEC arquivado em 04/12/2026](integrador-je-cli/src/test/resources/mec-openapi.json)
-e cobrem paralelismo, rejeição de lotes, pausa por HTTP 429 e relatórios.
+suítes conferem o JSON com uma cópia do contrato do MEC de 04/12/2026 que omite
+o servidor de implantação e preserva as rotas e os esquemas. Também cobrem paralelismo,
+rejeição de lotes, pausa por HTTP 429 e relatórios. [OpenAPI usado nos testes](integrador-je-cli/src/test/resources/mec-openapi.json).
 Os bancos temporários e respectivos volumes são removidos ao final.
 
 Execute os perfis `standard` e `release` em um clone com histórico de `develop`

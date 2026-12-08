@@ -19,6 +19,9 @@ class HomologationTest(unittest.TestCase):
         (tests / 'support').mkdir(parents=True)
         self.command = tests / 'homologation.sh'
         shutil.copy2(ROOT / 'scripts/test/homologation.sh', self.command)
+        policy = Path('integrador-je-application/src/main/resources/br/ufrn/sti/je/application/model/MecOrigins.properties')
+        (self.root / policy).parent.mkdir(parents=True)
+        shutil.copy2(ROOT / policy, self.root / policy)
         db = tests / 'support/compose-db.sh'
         db.write_text('#!/bin/sh\necho "$@" >> db.log\necho 12345\n')
         db.chmod(0o755)
@@ -78,6 +81,12 @@ elif "run" in sys.argv:
         self.assertNotEqual(0, self.invoke('mariadb').returncode)
         self.assertEqual(2, len(self.calls()))
         self.assert_cleaned('mariadb')
+
+    def test_production_label_cancels_before_send_even_for_official_host(self):
+        self.preview['identity']['environment'] = 'production'
+        self.assertNotEqual(0, self.invoke('postgresql').returncode)
+        self.assertEqual(2, len(self.calls()))
+        self.assert_cleaned('postgresql')
 
     def test_incomplete_fixture_cancels_before_send(self):
         self.preview['batches'].pop()
