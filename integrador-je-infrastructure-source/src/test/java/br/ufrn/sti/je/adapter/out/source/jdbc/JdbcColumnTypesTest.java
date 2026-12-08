@@ -1,5 +1,6 @@
 package br.ufrn.sti.je.adapter.out.source.jdbc;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import br.ufrn.sti.je.application.model.OperationException;
@@ -15,6 +16,17 @@ class JdbcColumnTypesTest {
         columns.setColumnLabel(1, name);
         columns.setColumnType(1, type);
         JdbcColumnTypes.validate(columns);
+    }
+
+    @Test
+    void recognizesTheDriverTypeNameForZonedTimestamps() throws SQLException {
+        var columns = new RowSetMetaDataImpl();
+        columns.setColumnCount(1);
+        columns.setColumnType(1, Types.TIMESTAMP);
+        columns.setColumnTypeName(1, "TimestampTZ");
+        assertThat(JdbcColumnTypes.zoned(columns, 1)).isTrue();
+        columns.setColumnTypeName(1, "timestamp");
+        assertThat(JdbcColumnTypes.zoned(columns, 1)).isFalse();
     }
 
     @Test
