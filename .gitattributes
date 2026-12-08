@@ -1,0 +1,5 @@
+*.cmd text eol=crlf
+*.sh text eol=lf
+/queries/**/*.sql text eol=lf
+integrador-je text eol=lf
+mvnw text eol=lf

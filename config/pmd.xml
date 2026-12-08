@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ruleset name="Integrador JE" xmlns="http://pmd.sourceforge.net/ruleset/2.0.0">
+  <description>Correção, complexidade e manutenção do código de produção.</description>
+  <rule ref="category/java/errorprone.xml/EmptyCatchBlock"/>
+  <rule ref="category/java/errorprone.xml/CloseResource"/>
+  <rule ref="category/java/errorprone.xml/ReturnFromFinallyBlock"/>
+  <rule ref="category/java/errorprone.xml/AvoidBranchingStatementAsLastInLoop"/>
+  <rule ref="category/java/codestyle.xml/UnnecessaryImport"/>
+  <rule ref="category/java/bestpractices.xml/UnusedLocalVariable"/>
+  <rule ref="category/java/bestpractices.xml/UnusedPrivateMethod"/>
+  <rule ref="category/java/design.xml/CyclomaticComplexity"><properties><property name="methodReportLevel" value="10"/><property name="classReportLevel" value="100"/></properties></rule>
+  <rule ref="category/java/design.xml/CognitiveComplexity"><properties><property name="reportLevel" value="16"/></properties></rule>
+  <rule ref="category/java/design.xml/NPathComplexity"><properties><property name="reportLevel" value="201"/></properties></rule>
+  <rule ref="category/java/design.xml/ExcessiveParameterList"><properties><property name="minimum" value="7"/></properties></rule>
+</ruleset>

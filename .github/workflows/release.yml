@@ -1,0 +1,84 @@
+name: Release
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  prepare:
+    name: Ensaio completo
+    if: >-
+      github.repository == 'sti-ufrn/integrador-je-cli' && github.event.repository.visibility == 'public' &&
+      (github.event_name == 'push' || github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main' ||
+       startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/hotfix/'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: write
+    outputs:
+      digests: ${{ steps.stage.outputs.digests }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-qa
+      - name: Conferir tag antes do ensaio
+        if: github.event_name == 'push'
+        run: python3 scripts/publish.py check "$GITHUB_REF_NAME"
+      - name: Testes, mutações, SBOM, licenças, NVD e pacote base
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+          MAVEN_ARGS: -DdataDirectory=${{ runner.temp }}/dependency-check
+        run: ./scripts/test/release.sh
+      - id: stage
+        name: Preparar rascunho e conferir anexos
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/publish.py stage "$GITHUB_REF_NAME"
+  native:
+    name: ZIP em ${{ matrix.platform }}
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {platform: linux-x64, os: ubuntu-24.04}
+          - {platform: linux-arm64, os: ubuntu-24.04-arm}
+          - {platform: macos-x64, os: macos-15-intel}
+          - {platform: macos-arm64, os: macos-15}
+          - {platform: windows-x64, os: windows-2025}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    # Rascunhos só são acessíveis a identidades com acesso de escrita.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/test-package
+        with:
+          platform: ${{ matrix.platform }}
+          from-draft: ${{ github.event_name == 'push' && 'true' || 'false' }}
+          digests: ${{ needs.prepare.outputs.digests }}
+  publish:
+    name: Publicar os arquivos testados
+    needs: [prepare, native]
+    if: github.event_name == 'push' && github.repository == 'sti-ufrn/integrador-je-cli' && github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          APPROVED_DIGESTS: ${{ needs.prepare.outputs.digests }}
+        run: python3 scripts/publish.py finish "$GITHUB_REF_NAME"

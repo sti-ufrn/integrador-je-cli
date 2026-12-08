@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+shopt -s nullglob
+jars=()
+if [[ -f "$ROOT/integrador-je-cli.jar" ]]; then
+    jars+=("$ROOT/integrador-je-cli.jar")
+fi
+for jar in "$ROOT"/integrador-je-cli/target/integrador-je-cli-*.jar; do
+    case "$jar" in *-sources.jar|*-javadoc.jar|*-tests.jar) continue ;; esac
+    jars+=("$jar")
+done
+if [[ ${#jars[@]} -ne 1 ]]; then
+    printf 'Esperado um único JAR executável. Encontrados %s.\n' "${#jars[@]}" >&2
+    printf 'Extraia o ZIP em uma pasta vazia ou, no código-fonte, execute ./scripts/build/package.sh.\n' >&2
+    exit 2
+fi
+
+select_java() {
+    local candidate=$1 output pattern='(java|openjdk) version "(1\.)?([0-9]+)'
+    [[ -f "$candidate" && -x "$candidate" ]] || return 1
+    output=$("$candidate" -version 2>&1) || return 1
+    [[ $output =~ $pattern ]] || return 1
+    detected=${BASH_REMATCH[3]}
+    (( 10#$detected >= 25 )) || return 1
+    JAVA=$candidate
+    [[ $JAVA == /* ]] || JAVA="$PWD/$JAVA"
+}
+
+find_java() {
+    local home
+    select_java "$ROOT/jre-25/bin/java" && return 0
+    select_java "$ROOT/jre-25/Contents/Home/bin/java" && return 0
+    if [[ -n ${JAVA_HOME:-} ]]; then
+        select_java "$JAVA_HOME/bin/java" && return 0
+        select_java "$(type -P java)"
+        return $?
+    fi
+    select_java "$(type -P java)" && return 0
+    if [[ -x /usr/libexec/java_home ]] && home=$(/usr/libexec/java_home -F -v 25 2>/dev/null); then
+        select_java "$home/bin/java" && return 0
+    fi
+    for home in /usr/lib/jvm/*; do
+        select_java "$home/bin/java" && return 0
+    done
+    return 1
+}
+
+detected=
+if ! find_java; then
+    printf 'Java compatível não encontrado%s.%s\n' "${JAVA_HOME:+ em JAVA_HOME}" "${detected:+ Versão detectada: $detected.}" >&2
+    printf 'Instale o Java 25 LTS ou ajuste JAVA_HOME para a pasta da instalação.\n' >&2
+    printf 'Para usar o Java do PATH, remova JAVA_HOME e confira com java -version.\n' >&2
+    exit 4
+fi
+show_build=false
+for arg in "$@"; do
+    case "$arg" in
+        --skip-conn-check) continue ;;
+        --version|version|--about|--help|-h|help) show_build=false; break ;;
+        *) show_build=true ;;
+    esac
+done
+if [[ $show_build == true ]]; then
+    printf 'Build disponível: %s (Java %s)\n' "${jars[0]}" "$detected" >&2
+fi
+cd -- "$ROOT"
+# O próprio CLI lê o .env como dados literais; nunca interpretar como shell.
+# O diagnóstico escreve em stderr, que pode ser redirecionado separadamente.
+set -- -jar "${jars[0]}" "$@"
+if [[ -t 2 ]]; then
+    set -- -Dintegrador.stderr.tty=true "$@"
+fi
+exec "$JAVA" "$@"

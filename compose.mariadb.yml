@@ -1,0 +1,22 @@
+name: integrador-je-mariadb
+
+services:
+  mariadb:
+    image: mariadb:10.11@sha256:be981e4113326ada8d6004174dd09eeaefc03094037f811182a52d4f2e737350
+    network_mode: bridge
+    environment:
+      MARIADB_ROOT_PASSWORD: fixture
+      MARIADB_ROOT_HOST: "%"
+      MARIADB_DATABASE: fixture
+    ports:
+      - "127.0.0.1::3306"
+    volumes:
+      - data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "healthcheck.sh --connect --innodb_initialized"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+
+volumes:
+  data:
