@@ -10,12 +10,19 @@ import br.ufrn.sti.je.application.model.RunPhase;
 import br.ufrn.sti.je.application.model.SyncState;
 import br.ufrn.sti.je.domain.model.AcademicRecord;
 import br.ufrn.sti.je.domain.model.Endpoint;
+import java.io.IOException;
+import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.AclEntry;
+import java.nio.file.attribute.AclEntryType;
+import java.nio.file.attribute.AclFileAttributeView;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Instant;
+import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -38,6 +45,89 @@ class FileExecutionStoreTest {
                 Map.of(),
                 List.of(),
                 List.of());
+    }
+
+    @Test
+    void usesOwnerOnlyAclAndRejectsSharedHistory() throws Exception {
+        var files = new AtomicFiles(false);
+        var path = Files.createTempDirectory("state-acl");
+        try {
+            var attribute = files.permissions(path, true);
+            assertThat(attribute.name()).isEqualTo("acl:acl");
+            var entry = (AclEntry) ((List<?>) attribute.value()).getFirst();
+            var user = entry.principal();
+            assertThat(AtomicFiles.privateAcl(List.of(), user)).isFalse();
+            var foreign = AclEntry.newBuilder(entry).setPrincipal(() -> "other").build();
+            var acls = new ArrayDeque<List<AclEntry>>();
+            var view =
+                    (AclFileAttributeView)
+                            Proxy.newProxyInstance(
+                                    getClass().getClassLoader(),
+                                    new Class<?>[] {AclFileAttributeView.class},
+                                    (proxy, method, args) -> acls.remove());
+            Function<Path, ProcessBuilder> ok =
+                    dir ->
+                            new ProcessBuilder(
+                                            Path.of(System.getProperty("java.home"), "bin", "java")
+                                                    .toString(),
+                                            "-version")
+                                    .redirectError(ProcessBuilder.Redirect.DISCARD);
+            acls.add(List.of(entry));
+            AtomicFiles.checkAcl(path, view, user, false, ok);
+            acls.add(List.of(foreign));
+            assertThatThrownBy(() -> AtomicFiles.checkAcl(path, view, user, false, ok))
+                    .isInstanceOf(IOException.class);
+            acls.add(List.of(foreign));
+            acls.add(List.of(entry));
+            AtomicFiles.checkAcl(path, view, user, true, ok);
+            var denied = AclEntry.newBuilder(foreign).setType(AclEntryType.DENY).build();
+            var windows =
+                    new AtomicFiles(false) {
+                        @Override
+                        AclFileAttributeView aclView(Path existing) {
+                            return view;
+                        }
+                    };
+            acls.add(List.of(entry, denied));
+            windows.root(path);
+            acls.add(List.of(entry));
+            windows.directory(path);
+            assertThat(AtomicFiles.isolate(path).command())
+                    .endsWith(path.toString(), "/inheritance:r");
+            assertThatThrownBy(() -> files.aclView(path)).isInstanceOf(IOException.class);
+            acls.add(List.of(foreign));
+            acls.add(List.of(foreign));
+            assertThatThrownBy(() -> AtomicFiles.checkAcl(path, view, user, true, ok))
+                    .isInstanceOf(IOException.class);
+            acls.add(List.of(foreign));
+            var exit =
+                    new ProcessBuilder(
+                                    Path.of(System.getProperty("java.home"), "bin", "java")
+                                            .toString(),
+                                    "--invalid")
+                            .redirectError(ProcessBuilder.Redirect.DISCARD);
+            assertThatThrownBy(() -> AtomicFiles.checkAcl(path, view, user, true, dir -> exit))
+                    .isInstanceOf(IOException.class);
+            acls.add(List.of(foreign));
+            Thread.currentThread().interrupt();
+            try {
+                assertThatThrownBy(() -> AtomicFiles.checkAcl(path, view, user, true, ok))
+                        .isInstanceOf(IOException.class);
+            } finally {
+                Thread.interrupted();
+            }
+            files.sync(path);
+        } finally {
+            Files.delete(path);
+        }
+    }
+
+    @Test
+    void rejectsARegularFileInPlaceOfTheReportsDirectory() throws Exception {
+        var root = directory.resolve("state");
+        var store = new FileExecutionStore(root);
+        Files.createFile(root.resolve("reports"));
+        assertThatThrownBy(() -> store.save(manifest())).isInstanceOf(OperationException.class);
     }
 
     @Test

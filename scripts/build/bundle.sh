@@ -9,9 +9,7 @@ fi
 if [[ ${INTEGRADOR_JE_MAVEN_GUARD_PID:-} != "$$" ]]; then
     exec python3 scripts/quality/build_lock.py -- ./scripts/build/bundle.sh "$@"
 fi
-for tool in zip unzip; do
-    command -v "$tool" >/dev/null || { echo "Instale $tool para gerar o pacote." >&2; exit 1; }
-done
+command -v unzip >/dev/null || { echo "Instale unzip para testar o pacote." >&2; exit 1; }
 if (( $# == 0 )); then
     ./scripts/build/package.sh
 fi
@@ -23,24 +21,10 @@ archive="$name-$version.zip"
 mkdir -p target
 work=$(mktemp -d "$ROOT/target/bundle.XXXXXX")
 trap 'rm -rf -- "$work"' EXIT
-package="$work/$name"
-mkdir -p "$package"/{docs,licenses,queries}
-
-# Copiar somente os arquivos públicos previstos para a distribuição.
-for file in integrador-je .env.example LICENSE THIRD_PARTY_NOTICES.md \
-    docs/{business,data-dictionary,submission-and-reconciliation}.md \
-    licenses/{APACHE-2.0,LGPL-2.1,POSTGRESQL-JDBC,maven-wrapper-NOTICE}.txt; do
-    [[ -f $file && ! -L $file ]] || { echo "Arquivo ausente ou link simbólico: $file" >&2; exit 1; }
-    cp "$file" "$package/$file"
-done
-cp "$jar" "$package/$name.jar"
-chmod 755 "$package/integrador-je"
-[[ -s USAGE.md && ! -L USAGE.md ]] || { echo 'Guia de uso ausente ou inválido.' >&2; exit 1; }
-cp USAGE.md "$package/README.md"
-unset ZIPOPT UNZIP UNZIPOPT
-(cd "$work" && zip -qXr "$archive" "$name")
-
-# Testar o ZIP real, fora da pasta do wrapper, sem herdar a configuração local.
+args=(portable --output "$work")
+if [[ ${JE_BUNDLE_SBOM:-} == 1 ]]; then args+=(--sbom); fi
+python3 scripts/build/distribution.py "${args[@]}"
+unset UNZIP UNZIPOPT
 unzip -q "$work/$archive" -d "$work/teste local"
 extracted="$work/teste local/$name"
 cmp "$jar" "$extracted/$name.jar"
@@ -69,12 +53,6 @@ echo 'SELECT 1' > "$extracted/queries/students.sql"
 echo 'SELECT 1' > "$extracted/queries/enrollments.sql"
 run_cli validate
 
-cd "$work"
-if command -v sha256sum >/dev/null; then
-    sha256sum "$archive" > "$archive.sha256"
-else
-    shasum -a 256 "$archive" > "$archive.sha256"
-fi
-mv "$archive" "$archive.sha256" "$ROOT/target/"
+mv "$work/$archive" "$work/$archive.sha256" "$ROOT/target/"
 printf 'Pacote validado em target/%s\n' "$archive"
 cat "$ROOT/target/$archive.sha256"

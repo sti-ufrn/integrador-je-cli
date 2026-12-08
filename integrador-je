@@ -29,8 +29,11 @@ select_java() {
 
 find_java() {
     local home
+    select_java "$ROOT/jre-25/bin/java" && return 0
+    select_java "$ROOT/jre-25/Contents/Home/bin/java" && return 0
     if [[ -n ${JAVA_HOME:-} ]]; then
-        select_java "$JAVA_HOME/bin/java"
+        select_java "$JAVA_HOME/bin/java" && return 0
+        select_java "$(type -P java)"
         return $?
     fi
     select_java "$(type -P java)" && return 0

@@ -70,8 +70,15 @@ class WrapperTest(unittest.TestCase):
         (self.target / 'integrador-je-cli-0.1.jar').touch()
         self.assertEqual(self.run_wrapper('--version').returncode, 2)
 
+    def test_embedded_java_precedes_an_invalid_java_home(self):
+        (self.root / 'integrador-je-cli.jar').touch()
+        shutil.copytree(self.java_home, self.root / 'jre-25')
+        self.env['JAVA_HOME'] = str(self.root / 'missing')
+        self.assertEqual(self.run_wrapper('--version').returncode, 0)
+
     def test_incompatible_or_missing_java_home_explains_how_to_install_java(self):
         (self.root / 'integrador-je-cli.jar').touch()
+        self.env['PATH'] = str(self.java_home / 'bin') + os.pathsep + self.env['PATH']
         self.env['TEST_JAVA'] = '21.0.4'
         result = self.run_wrapper('--about')
         self.assertEqual(result.returncode, 4)

@@ -19,7 +19,6 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -29,8 +28,8 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Armazena manifestos, lotes e relatórios em arquivos locais privados.
  *
- * <p>Exige sistema de arquivos com permissões POSIX, locks, movimentação atômica e sincronização
- * durável. A integridade dos lotes é conferida antes de sua recuperação para envio.
+ * <p>Usa permissões POSIX ou ACLs NTFS, trava exclusiva e movimentação atômica. A integridade dos
+ * lotes é conferida antes de sua recuperação para envio.
  */
 public final class FileExecutionStore implements ExecutionStore {
     private final Path root;
@@ -76,8 +75,7 @@ public final class FileExecutionStore implements ExecutionStore {
                                     StandardOpenOption.CREATE,
                                     StandardOpenOption.WRITE,
                                     LinkOption.NOFOLLOW_LINKS),
-                            PosixFilePermissions.asFileAttribute(
-                                    PosixFilePermissions.fromString("rw-------")));
+                            files.permissions(lockPath, false));
             FileLock lock = channel.tryLock();
             if (lock == null) {
                 channel.close();
@@ -157,10 +155,7 @@ public final class FileExecutionStore implements ExecutionStore {
                 files.sync(root);
                 Path prepared =
                         Files.createTempDirectory(
-                                staging,
-                                manifest.id() + "-",
-                                PosixFilePermissions.asFileAttribute(
-                                        PosixFilePermissions.fromString("rwx------")));
+                                staging, manifest.id() + "-", files.permissions(staging, true));
                 writeState(prepared, manifest);
                 Files.move(prepared, directory, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
                 files.sync(java.util.Objects.requireNonNull(directory.getParent()));

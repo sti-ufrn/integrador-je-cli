@@ -44,7 +44,8 @@ final class GroupReports {
     }
 
     private static void requireDirectory(Path path) throws IOException {
-        if (!Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)
+        if (attributes(path) == null
+                || !Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)
                 || !Files.getPosixFilePermissions(path)
                         .equals(PosixFilePermissions.fromString("rwxr-x---"))) {
             throw new OperationException(

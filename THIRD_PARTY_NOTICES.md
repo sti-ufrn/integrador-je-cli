@@ -24,3 +24,11 @@ em [licenses/APACHE-2.0.txt](licenses/APACHE-2.0.txt).
 As demais dependências são identificadas nos POMs. O perfil de
 release gera o SBOM e o relatório de licenças de runtime. As instruções de
 build e qualidade acompanham o [código-fonte](https://github.com/sti-ufrn/integrador-je-cli).
+
+## Java embarcado
+
+Os ZIPs específicos de plataforma incluem Eclipse Temurin 25. A pasta
+`jre-25/` contém as licenças e avisos da distribuição OpenJDK, incluindo
+a GPLv2 com Classpath Exception onde aplicável. O arquivo `temurin.json`
+de cada variante indica a versão, o binário, seu SHA-256 e o download do
+código-fonte correspondente. O aplicativo continua licenciado sob MIT.
