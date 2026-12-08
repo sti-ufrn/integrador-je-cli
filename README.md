@@ -235,7 +235,7 @@ em `target/security/licenses.json`.
 
 O ZIP universal contém os inicializadores para Linux, macOS e Windows, o JAR,
 o guia de uso, o modelo de configuração e os dois SQLs do SIGAA em
-`queries/`. Para empacotar
+`queries/sigaa/`. Para empacotar
 localmente e gerar uma variante a partir do mesmo JAR:
 
 ```bash
@@ -281,8 +281,8 @@ O build gera `integrador-je-cli/target/integrador-je-cli-<versão>.jar`.
 Para executar fora do repositório, copie o JAR e o modelo [.env.example](.env.example)
 para o diretório de operação. Salve o JAR como `integrador-je-cli.jar`, nome
 usado no pacote executável. Para usar o modelo do SIGAA, copie
-[students.sql](queries/students.sql) e [enrollments.sql](queries/enrollments.sql)
-para a subpasta `queries/` ao lado do JAR. Prepare o `.env`
+[students.sql](queries/sigaa/students.sql) e [enrollments.sql](queries/sigaa/enrollments.sql)
+para a subpasta `queries/sigaa/` ao lado do JAR. Prepare o `.env`
 conforme a [configuração da primeira carga](#configurar-e-simular-a-primeira-carga).
 O JAR usa Java 25 e lê o `.env` e os caminhos relativos a partir do diretório atual.
 

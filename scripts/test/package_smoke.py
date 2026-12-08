@@ -105,8 +105,8 @@ def exercise(archive, tmp, port, dbname):
     assert cli("--version").strip() == f"Integrador JE CLI {version}"
     assert "run --dry-run" in cli("--help")
     for kind in ("students", "enrollments"):
-        shipped = app / "queries" / f"{kind}.sql"
-        assert shipped.read_bytes() == (ROOT / "queries" / shipped.name).read_bytes()
+        shipped = Path("queries", "sigaa", f"{kind}.sql")
+        assert (app / shipped).read_bytes() == (ROOT / shipped).read_bytes()
         shutil.copyfile(SQL / f"{kind}-mec.sql", tmp / f"{kind}.sql")
     (app / ".env").write_text(
         f"JE_INSTITUTION=teste\nJE_BASE_URL=https://example.invalid\n"

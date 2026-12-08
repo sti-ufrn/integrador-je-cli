@@ -83,9 +83,11 @@ class PackagedCliIT {
                 var schema = getClass().getResourceAsStream("/sql/sigaa.sql")) {
             statement.execute(new String(schema.readAllBytes(), StandardCharsets.UTF_8));
             Files.copy(root.resolve(".env.example"), directory.resolve(".env"));
-            Path queries = Files.createDirectory(directory.resolve("queries"));
+            Path queries = Path.of("queries", "sigaa");
+            Files.createDirectories(directory.resolve(queries));
             for (String name : List.of("students.sql", "enrollments.sql")) {
-                Files.copy(root.resolve("queries").resolve(name), queries.resolve(name));
+                Path query = queries.resolve(name);
+                Files.copy(root.resolve(query), directory.resolve(query));
             }
             var environment =
                     Map.of(
@@ -102,6 +104,8 @@ class PackagedCliIT {
                 assertThat(counts.path(kind).path("rejectedLocal").asInt(-1)).isZero();
                 assertThat(counts.path(kind).path("attempts").asInt(-1)).isZero();
             }
+            Files.delete(directory.resolve(".env"));
+            runJar(List.of("validate"), environment);
         } finally {
             db.stop();
         }

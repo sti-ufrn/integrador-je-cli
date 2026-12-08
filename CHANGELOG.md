@@ -14,9 +14,9 @@ e as versões seguem o [Versionamento Semântico 2.0.0](https://semver.org/lang/
   permite conferir o download, e o inventário CycloneDX identifica as
   bibliotecas do JAR.
 - **Origem dos dados.** O CLI inclui consultas de estudantes e matrículas
-  para o SIGAA em PostgreSQL. A instituição pode configurar suas próprias
-  consultas de leitura em PostgreSQL ou MariaDB. Os
-  drivers acompanham o CLI. As consultas podem selecionar uma carga completa
+  para o SIGAA em PostgreSQL na pasta `queries/sigaa/`. A instituição pode
+  configurar suas próprias consultas de leitura em PostgreSQL ou MariaDB.
+  Os drivers acompanham o CLI. As consultas podem selecionar uma carga completa
   ou incremental e incluir uma referência interna para localizar pendências.
   [Contrato das consultas](docs/data-dictionary.md).
 - **Diagnóstico e simulação.** `validate` confere a configuração e os arquivos

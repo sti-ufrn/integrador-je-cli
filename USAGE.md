@@ -53,7 +53,7 @@ Mantenha o estado de cada combinação de instituição e ambiente em uma pasta 
 | `JE_ENVIRONMENT` e `JE_BASE_URL` | O ambiente padrão é `homologation`. Informe em `JE_BASE_URL` a origem HTTPS autorizada pelo Jornada, sem incluir as rotas. Mudar somente o nome do ambiente mantém a mesma URL. |
 | `SOURCE_JDBC_URL` | Uma origem por execução. Exemplo PostgreSQL: `jdbc:postgresql://localhost:5432/academico`. Em MariaDB: `jdbc:mariadb://localhost:3306/academico`. |
 | `SOURCE_USERNAME` e `SOURCE_PASSWORD` | Conta do banco com acesso de leitura às duas consultas. |
-| `SOURCE_STUDENTS_QUERY` e `SOURCE_ENROLLMENTS_QUERY` | Os padrões são `queries/students.sql` e `queries/enrollments.sql`, as consultas do SIGAA incluídas no pacote. Ajuste os caminhos para usar suas próprias consultas. |
+| `SOURCE_STUDENTS_QUERY` e `SOURCE_ENROLLMENTS_QUERY` | Os padrões são `queries/sigaa/students.sql` e `queries/sigaa/enrollments.sql`, as consultas do SIGAA incluídas no pacote. Ajuste os caminhos para usar suas próprias consultas. |
 | `JE_USERNAME` e `JE_PASSWORD` | Credenciais para autenticar no JE e enviar. A simulação dispensa ambas. |
 | `JE_STATE_DIR` | Histórico, lotes e relatórios. O modelo usa `.state/homologation`. Se a propriedade for omitida, o padrão da aplicação é `.state`. |
 
@@ -274,14 +274,16 @@ responsável pelo SIGAA da sua instituição.
   `id_pessoa` como referência local. Confira as colunas de nome civil e social,
   a função `sem_acento`, os códigos de raça/cor e deficiência e o fuso
   `America/Fortaleza` da atualização cadastral. O município `1000000` é
-  retornado como nulo. [SQL de estudantes](queries/students.sql).
+  retornado como nulo. [SQL de estudantes](queries/sigaa/students.sql).
 - **Matrículas.** A consulta usa `id_discente` como referência local e obtém o
   identificador do curso de `curso.codigo_inep`. Confira esse código com o
   cadastro de cursos do Jornada, além das correspondências de turno e situação
-  do vínculo. [SQL de matrículas](queries/enrollments.sql).
+  do vínculo. [SQL de matrículas](queries/sigaa/enrollments.sql).
 
 Para personalizar, copie os SQLs para `queries/local/`, aponte as duas variáveis do
 `.env` para as cópias e execute `run --dry-run` para conferir a seleção.
+Em um clone Git, guarde consultas privadas fora do repositório e use caminhos
+absolutos no `.env`. A pasta `queries/` faz parte do código distribuído.
 
 ### Contrato das consultas
 
@@ -377,9 +379,11 @@ Para atualizar a instalação, pause o agendamento, aguarde o fim da carga e
 faça backup do `.env`, das consultas e do estado. Verifique o checksum da
 nova versão, extraia em uma pasta vazia e copie para a instalação o wrapper,
 o JAR, o modelo `.env.example`, os guias e as licenças. Compare os dois SQLs
-distribuídos em `queries/` com os da instalação antes de substituí-los.
-Preserve os SQLs locais apontados pelo seu `.env`. Confira `--version`
-e `validate` antes de voltar a operar. `report` permite consultar históricos
+distribuídos em `queries/sigaa/` com os da instalação antes de substituí-los.
+Se a instalação usava consultas próprias nos antigos caminhos padrão,
+informe os caminhos dessas cópias no `.env` antes de executar a nova versão.
+Confira `--version` e `validate` antes de voltar a operar.
+`report` permite consultar históricos
 anteriores. A retomada exige o mesmo contrato. Antes de trocar de contrato,
 confira os relatórios anteriores e a seleção da próxima carga.
 
