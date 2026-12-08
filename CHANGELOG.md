@@ -11,6 +11,9 @@ e as versões seguem o [Versionamento Semântico 2.0.0](https://semver.org/lang/
 - A validação de nomes e a leitura de listas textuais de códigos de deficiência
   passaram a conferir cada componente separadamente. Os formatos aceitos e o
   tratamento de valores inválidos permanecem compatíveis com a v1.0.0.
+- No Windows, o CLI usa o utilitário de permissões do próprio sistema ao criar
+  o histórico, inclusive quando o caminho da instalação contém espaços. A pasta
+  temporária usada ao salvar uma execução recebe um nome gerado localmente.
 
 ## [1.0.0] - 2026-12-08
 
