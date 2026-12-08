@@ -53,7 +53,11 @@ considere o efeito sobre quem opera o CLI ou automatiza seu uso.
 | `MINOR` | Uma funcionalidade compatível é adicionada, como uma opção facultativa. Também se aplica ao anunciar a descontinuação de uma opção ainda disponível. | `1.1.0` |
 | `PATCH` | Uma correção restabelece o comportamento documentado e preserva a compatibilidade, como corrigir uma contagem no relatório. | `1.0.1` |
 
-Em cada PR com impacto para o usuário, descreva o que mudou em `Unreleased`.
+Mantenha `Unreleased` como um resumo do que o usuário receberá em relação à
+última versão publicada. Até a primeira release, descreva as funcionalidades
+que estarão disponíveis na instalação inicial. Se uma funcionalidade mudar
+durante a preparação, atualize a entrada existente. Se ela sair antes de
+chegar a uma versão pública, retire a entrada. O Git preserva essas decisões.
 Escolha entre **Adicionado**, **Alterado**, **Descontinuado**, **Removido**,
 **Corrigido** e **Segurança** e omita categorias vazias. Para mudanças
 incompatíveis, indique como adaptar a configuração, a consulta ou a automação.
