@@ -291,7 +291,8 @@ java -jar integrador-je-cli.jar run --dry-run
 - [Visão geral da integração e responsabilidades da instituição](docs/business.md).
 - [Dicionário de estudantes e matrículas](docs/data-dictionary.md).
 - [Envio, correção e conciliação de lotes](docs/submission-and-reconciliation.md).
-- [Histórico de mudanças](CHANGELOG.md).
+- [Histórico de mudanças por versão, no formato Keep a Changelog](CHANGELOG.md).
+- [Política de versionamento SemVer e compatibilidade do CLI](CONTRIBUTING.md#versionamento-e-histórico-de-mudanças).
 
 Para participar do desenvolvimento, consulte o [guia de contribuição](CONTRIBUTING.md)
 e o [código de conduta](CODE_OF_CONDUCT.md). Para relatar vulnerabilidades,

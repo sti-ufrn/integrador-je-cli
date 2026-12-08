@@ -1,8 +1,12 @@
 # Histórico de mudanças
 
+Este arquivo registra as mudanças relevantes para quem usa, opera ou distribui
+o Integrador JE CLI. O histórico segue o [Keep a Changelog 1.1.0](https://keepachangelog.com/pt-BR/1.1.0/)
+e as versões seguem o [Versionamento Semântico 2.0.0](https://semver.org/lang/pt-BR/).
+
 ## [Unreleased]
 
-A primeira versão pública está em preparação como `1.0.0-SNAPSHOT`.
+### Adicionado
 
 - **Contrato de homologação do MEC.** A API v1 segue as regras da documentação v5.
   O CLI exige sexo e atualização cadastral válida, aceita nomes completos de
@@ -39,3 +43,5 @@ A primeira versão pública está em preparação como `1.0.0-SNAPSHOT`.
   e serviço JE simulado. A homologação com o JE pode ser executada explicitamente
   por banco. O perfil de release acrescenta mutações, SBOM, licenças e
   análise de vulnerabilidades.
+
+[Unreleased]: https://github.com/sti-ufrn/integrador-je-cli/commits/develop/

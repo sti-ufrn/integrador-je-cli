@@ -39,6 +39,34 @@ Os dois checks são obrigatórios nas regras de `develop` e `main`.
 O ensaio completo da release acrescenta PIT,
 SBOM, licenças, NVD e testes nativos dos cinco pacotes.
 
+### Versionamento e histórico de mudanças
+
+A partir da `1.0.0`, a interface pública do CLI inclui os comandos e opções,
+os códigos de saída, as configurações, o contrato de retorno dos SQLs e os
+campos documentados dos relatórios JSON e CSV. Ao escolher a próxima versão,
+considere o efeito sobre quem opera o CLI ou automatiza seu uso.
+[Guia de uso](USAGE.md) · [Dicionário de dados](docs/data-dictionary.md) · [SemVer 2.0.0](https://semver.org/lang/pt-BR/).
+
+| Incremento | Quando usar | Exemplo a partir de `1.0.0` |
+| --- | --- | --- |
+| `MAJOR` | Uma mudança incompatível exige adaptação, como remover uma opção pública ou tornar obrigatório um campo SQL antes opcional. | `2.0.0` |
+| `MINOR` | Uma funcionalidade compatível é adicionada, como uma opção facultativa. Também se aplica ao anunciar a descontinuação de uma opção ainda disponível. | `1.1.0` |
+| `PATCH` | Uma correção restabelece o comportamento documentado e preserva a compatibilidade, como corrigir uma contagem no relatório. | `1.0.1` |
+
+Em cada PR com impacto para o usuário, descreva o que mudou em `Unreleased`.
+Escolha entre **Adicionado**, **Alterado**, **Descontinuado**, **Removido**,
+**Corrigido** e **Segurança** e omita categorias vazias. Para mudanças
+incompatíveis, indique como adaptar a configuração, a consulta ou a automação.
+[Histórico do projeto](CHANGELOG.md) · [Keep a Changelog 1.1.0](https://keepachangelog.com/pt-BR/1.1.0/).
+
+No fechamento, mova as entradas para uma seção `## [X.Y.Z] - AAAA-MM-DD` com
+a data da release. Mantenha `Unreleased` no topo e as versões em ordem da
+mais recente para a mais antiga. Vincule a primeira versão à release
+`vX.Y.Z` no GitHub e as seguintes à comparação entre as respectivas tags.
+Atualize o link de `Unreleased` para comparar a última tag com `develop`.
+Os artefatos de uma versão publicada são imutáveis. Uma correção recebe
+uma nova versão.
+
 ### Git Flow e fechamento de versão
 
 - **Desenvolvimento.** `develop` mantém a próxima versão em `-SNAPSHOT`.
@@ -66,7 +94,7 @@ Para usar outra versão do driver de um banco já suportado, siga o
 
 ### Convenções
 
-O projeto segue Conventional Commits e versionamento semântico.
+O projeto segue Conventional Commits.
 Escreva a documentação e as mensagens de commit em português brasileiro. Use
 inglês nos nomes de arquivos, diretórios e identificadores de código.
 
