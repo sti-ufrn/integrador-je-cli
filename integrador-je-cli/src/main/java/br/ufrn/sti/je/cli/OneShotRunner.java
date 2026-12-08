@@ -59,12 +59,13 @@ final class OneShotRunner {
         validateCommand(command, input);
         var names = new HashSet<String>();
         for (var option : input.options()) {
-            if (option.longName() == null || !names.add(option.longName())) {
+            String name = option.longName();
+            if (name == null || !names.add(name)) {
                 throw usage();
             }
             var definition =
                     command.getOptions().stream()
-                            .filter(item -> option.longName().equals(item.longName()))
+                            .filter(item -> name.equals(item.longName()))
                             .findFirst()
                             .orElseThrow(OneShotRunner::usage);
             validateValue(definition.type(), option.value());
