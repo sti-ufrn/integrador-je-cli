@@ -17,10 +17,12 @@ matrículas e registra o resultado de cada lote para conferência.
 ## Primeiro uso
 
 <!-- release:start -->
-A versão em preparação é **1.0.0-SNAPSHOT**, na branch `develop`.
-Os downloads serão habilitados na [primeira release](https://github.com/sti-ufrn/integrador-je-cli/releases).
-Para usar Java já instalado, escolha o ZIP universal. As opções com Java embarcado
-são Windows x64, Linux x64 ou ARM64 e macOS Intel ou Apple Silicon.
+- [ZIP universal (Java instalado)](https://github.com/sti-ufrn/integrador-je-cli/releases/download/v1.0.0/integrador-je-cli-1.0.0.zip) · [SHA-256](https://github.com/sti-ufrn/integrador-je-cli/releases/download/v1.0.0/integrador-je-cli-1.0.0.zip.sha256)
+- [linux-arm64](https://github.com/sti-ufrn/integrador-je-cli/releases/download/v1.0.0/integrador-je-cli-1.0.0-linux-arm64-jre25.zip) · [SHA-256](https://github.com/sti-ufrn/integrador-je-cli/releases/download/v1.0.0/integrador-je-cli-1.0.0-linux-arm64-jre25.zip.sha256)
+- [linux-x64](https://github.com/sti-ufrn/integrador-je-cli/releases/download/v1.0.0/integrador-je-cli-1.0.0-linux-x64-jre25.zip) · [SHA-256](https://github.com/sti-ufrn/integrador-je-cli/releases/download/v1.0.0/integrador-je-cli-1.0.0-linux-x64-jre25.zip.sha256)
+- [macos-arm64](https://github.com/sti-ufrn/integrador-je-cli/releases/download/v1.0.0/integrador-je-cli-1.0.0-macos-arm64-jre25.zip) · [SHA-256](https://github.com/sti-ufrn/integrador-je-cli/releases/download/v1.0.0/integrador-je-cli-1.0.0-macos-arm64-jre25.zip.sha256)
+- [macos-x64](https://github.com/sti-ufrn/integrador-je-cli/releases/download/v1.0.0/integrador-je-cli-1.0.0-macos-x64-jre25.zip) · [SHA-256](https://github.com/sti-ufrn/integrador-je-cli/releases/download/v1.0.0/integrador-je-cli-1.0.0-macos-x64-jre25.zip.sha256)
+- [windows-x64](https://github.com/sti-ufrn/integrador-je-cli/releases/download/v1.0.0/integrador-je-cli-1.0.0-windows-x64-jre25.zip) · [SHA-256](https://github.com/sti-ufrn/integrador-je-cli/releases/download/v1.0.0/integrador-je-cli-1.0.0-windows-x64-jre25.zip.sha256)
 <!-- release:end -->
 
 O ZIP executável contém o wrapper, o JAR, o modelo de configuração e o guia
