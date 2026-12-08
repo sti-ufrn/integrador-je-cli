@@ -4,6 +4,10 @@ examples/
 demo/
 demos/
 queries/
+!/queries/
+/queries/*
+!/queries/students.sql
+!/queries/enrollments.sql
 .env
 .env.*
 *.env

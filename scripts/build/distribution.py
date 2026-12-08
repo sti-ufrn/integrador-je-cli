@@ -22,6 +22,8 @@ PUBLIC = (
     "integrador-je",
     "integrador-je.cmd",
     ".env.example",
+    "queries/students.sql",
+    "queries/enrollments.sql",
     "LICENSE",
     "THIRD_PARTY_NOTICES.md",
     "docs/business.md",
@@ -61,7 +63,6 @@ def portable(archive, sbom):
                 data = data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
             put(z, name, data, 0o755 if name == "integrador-je" else 0o644)
         put(z, "README.md", (ROOT / "USAGE.md").read_bytes())
-        put(z, "queries/", b"", 0o755)
         put(z, APP + ".jar", (ROOT / APP / "target" / (BASE + ".jar")).read_bytes())
         if sbom:
             put(z, "bom.json", (OUT / "bom.json").read_bytes())

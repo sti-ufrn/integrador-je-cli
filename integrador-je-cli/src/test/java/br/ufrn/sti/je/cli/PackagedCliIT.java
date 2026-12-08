@@ -2,8 +2,11 @@ package br.ufrn.sti.je.cli;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import br.ufrn.sti.je.testing.ComposeDatabase;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.DriverManager;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -17,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import tools.jackson.databind.json.JsonMapper;
 
 class PackagedCliIT {
     private final Path root = Path.of(System.getProperty("project.root"));
@@ -65,6 +69,41 @@ class PackagedCliIT {
             assertThat(metadata.getProperty("build.version"))
                     .isEqualTo(System.getProperty("cli.version"));
             assertThat(metadata.containsKey("build.author")).isFalse();
+        }
+    }
+
+    @Test
+    void readsSigaaWithDistributedConfiguration() throws Exception {
+        var db = new ComposeDatabase("postgresql");
+        db.start();
+        try (var connection =
+                        DriverManager.getConnection(
+                                db.getJdbcUrl(), db.getUsername(), db.getPassword());
+                var statement = connection.createStatement();
+                var schema = getClass().getResourceAsStream("/sql/sigaa.sql")) {
+            statement.execute(new String(schema.readAllBytes(), StandardCharsets.UTF_8));
+            Files.copy(root.resolve(".env.example"), directory.resolve(".env"));
+            Path queries = Files.createDirectory(directory.resolve("queries"));
+            for (String name : List.of("students.sql", "enrollments.sql")) {
+                Files.copy(root.resolve("queries").resolve(name), queries.resolve(name));
+            }
+            var environment =
+                    Map.of(
+                            "JE_INSTITUTION", "fixture",
+                            "JE_BASE_URL", "https://example.invalid",
+                            "SOURCE_JDBC_URL", db.getJdbcUrl(),
+                            "SOURCE_USERNAME", db.getUsername(),
+                            "SOURCE_PASSWORD", db.getPassword());
+            var result = runJar(List.of("run", "--dry-run", "--format", "json"), environment);
+            var counts = JsonMapper.builder().build().readTree(result).path("counts");
+            assertThat(counts.path("STUDENTS").path("read").asInt()).isEqualTo(1);
+            assertThat(counts.path("ENROLLMENTS").path("read").asInt()).isEqualTo(2);
+            for (String kind : List.of("STUDENTS", "ENROLLMENTS")) {
+                assertThat(counts.path(kind).path("rejectedLocal").asInt(-1)).isZero();
+                assertThat(counts.path(kind).path("attempts").asInt(-1)).isZero();
+            }
+        } finally {
+            db.stop();
         }
     }
 

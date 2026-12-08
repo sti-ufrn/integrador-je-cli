@@ -5,7 +5,8 @@ estudantes ao Jornada do Estudante (JE) a partir de PostgreSQL ou MariaDB.
 
 ## Objetivo
 
-A instituição fornece duas consultas de leitura sobre seu sistema acadêmico.
+O CLI inclui duas consultas de leitura para o SIGAA em PostgreSQL. A instituição
+pode substituí-las para atender ao seu sistema acadêmico.
 O CLI valida os cadastros e os vínculos, envia os estudantes antes das
 matrículas e registra o resultado de cada lote para conferência.
 
@@ -41,15 +42,14 @@ shasum -a 256 -c integrador-je-cli-*.zip.sha256 &&
 
 ### Configurar e simular a primeira carga
 
-Escolha o ZIP com Java 25 para a plataforma ou use o ZIP universal com Java instalado. Copie o modelo de configuração uma vez, configure sua
-instituição e o acesso de leitura ao banco e forneça os dois SQLs. Os comandos
-abaixo validam a configuração e simulam a carga. O envio exige uma chamada
-separada a `run`. [Configuração e primeiro uso](USAGE.md#primeiro-uso).
+Copie o modelo de configuração uma vez e preencha a instituição e o acesso de
+leitura ao banco. O modelo já aponta para as consultas do SIGAA da UFRN.
+Confira se a seleção e os mapeamentos atendem à sua instituição. Para outra
+origem, configure os caminhos dos seus dois SQLs. [Configuração e primeiro uso](USAGE.md#primeiro-uso).
 
 ```bash
 test -e .env || (umask 077 && cp .env.example .env)
-mkdir -p queries
-# Preencha o .env e coloque as duas consultas nos caminhos configurados.
+# Preencha o .env antes de validar e simular.
 ./integrador-je validate && ./integrador-je run --dry-run
 ```
 
@@ -80,8 +80,8 @@ O CLI usa as seguintes rotas na origem HTTPS configurada em `JE_BASE_URL`.
 
 O contrato OpenAPI do MEC
 publica as duas rotas de dados. A rota de login segue as instruções de credenciamento do Jornada.
-A instituição deve construir e validar suas consultas. Não se presume equivalência
-automática entre códigos INEP do SIGAA e identificadores e-MEC.
+A instituição deve validar o mapeamento das consultas, inclusive a
+correspondência entre os códigos de curso do SIGAA e os reconhecidos pelo JE.
 
 ## Autenticação e Configuração
 
@@ -141,6 +141,10 @@ O MariaDB desse Compose roda sem TLS. Para esse teste em loopback, use
 um banco institucional, use a URL e a configuração TLS fornecidas pelo DBA.
 
 ### Consultas e drivers JDBC
+
+As consultas distribuídas selecionam estudantes de graduação regular do SIGAA
+e seus vínculos em PostgreSQL. O guia descreve o recorte da UFRN e os pontos
+a conferir antes do envio. [Consultas do SIGAA](USAGE.md#consultas-do-sigaa).
 
 As verificações locais de cada registro estão no
 [validador do CLI](integrador-je-domain/src/main/java/br/ufrn/sti/je/domain/validation/RecordValidator.java).
@@ -230,7 +234,8 @@ em `target/security/licenses.json`.
 ## Empacotamento
 
 O ZIP universal contém os inicializadores para Linux, macOS e Windows, o JAR,
-o guia de uso, o modelo de configuração e a pasta `queries/`. Para empacotar
+o guia de uso, o modelo de configuração e os dois SQLs do SIGAA em
+`queries/`. Para empacotar
 localmente e gerar uma variante a partir do mesmo JAR:
 
 ```bash
@@ -275,7 +280,9 @@ estão no [guia de contribuição](CONTRIBUTING.md).
 O build gera `integrador-je-cli/target/integrador-je-cli-<versão>.jar`.
 Para executar fora do repositório, copie o JAR e o modelo [.env.example](.env.example)
 para o diretório de operação. Salve o JAR como `integrador-je-cli.jar`, nome
-usado no pacote executável. Prepare o `.env` e as duas consultas
+usado no pacote executável. Para usar o modelo do SIGAA, copie
+[students.sql](queries/students.sql) e [enrollments.sql](queries/enrollments.sql)
+para a subpasta `queries/` ao lado do JAR. Prepare o `.env`
 conforme a [configuração da primeira carga](#configurar-e-simular-a-primeira-carga).
 O JAR usa Java 25 e lê o `.env` e os caminhos relativos a partir do diretório atual.
 

@@ -105,11 +105,15 @@ def exercise(archive, tmp, port, dbname):
     assert cli("--version").strip() == f"Integrador JE CLI {version}"
     assert "run --dry-run" in cli("--help")
     for kind in ("students", "enrollments"):
-        shutil.copyfile(SQL / f"{kind}-mec.sql", app / "queries" / f"{kind}.sql")
+        shipped = app / "queries" / f"{kind}.sql"
+        assert shipped.read_bytes() == (ROOT / "queries" / shipped.name).read_bytes()
+        shutil.copyfile(SQL / f"{kind}-mec.sql", tmp / f"{kind}.sql")
     (app / ".env").write_text(
         f"JE_INSTITUTION=teste\nJE_BASE_URL=https://example.invalid\n"
         f"SOURCE_JDBC_URL=jdbc:postgresql://127.0.0.1:{port}/{dbname}\n"
-        "SOURCE_USERNAME=fixture\nSOURCE_PASSWORD=fixture\n",
+        "SOURCE_USERNAME=fixture\nSOURCE_PASSWORD=fixture\n"
+        f"SOURCE_STUDENTS_QUERY={tmp / 'students.sql'}\n"
+        f"SOURCE_ENROLLMENTS_QUERY={tmp / 'enrollments.sql'}\n",
         encoding="utf-8",
     )
     cli("validate")

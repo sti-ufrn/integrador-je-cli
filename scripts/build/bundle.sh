@@ -32,6 +32,7 @@ cmp USAGE.md "$extracted/README.md"
 test -x "$extracted/integrador-je"
 run_cli() {
     env -i PATH="$PATH" JAVA_HOME="${JAVA_HOME:-}" HOME="$work" LANG=en_US.UTF-8 \
+        JE_INSTITUTION=teste JE_BASE_URL=https://example.invalid SOURCE_USERNAME=teste SOURCE_PASSWORD=teste \
         "$extracted/integrador-je" "$@"
 }
 if [[ $(run_cli --version) != "Integrador JE CLI $version" ]]; then
@@ -40,17 +41,7 @@ if [[ $(run_cli --version) != "Integrador JE CLI $version" ]]; then
 fi
 run_cli --help | grep -F -- '--about' >/dev/null
 run_cli --about | grep -F 'https://github.com/sti-ufrn/integrador-je-cli' >/dev/null
-cat > "$extracted/.env" <<'ENV'
-JE_INSTITUTION=teste
-JE_BASE_URL=https://example.invalid
-SOURCE_JDBC_URL=jdbc:postgresql://127.0.0.1:1/teste
-SOURCE_USERNAME=teste
-SOURCE_PASSWORD=teste
-SOURCE_STUDENTS_QUERY=queries/students.sql
-SOURCE_ENROLLMENTS_QUERY=queries/enrollments.sql
-ENV
-echo 'SELECT 1' > "$extracted/queries/students.sql"
-echo 'SELECT 1' > "$extracted/queries/enrollments.sql"
+cp "$extracted/.env.example" "$extracted/.env"
 run_cli validate
 
 mv "$work/$archive" "$work/$archive.sha256" "$ROOT/target/"
