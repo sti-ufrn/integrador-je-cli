@@ -112,13 +112,14 @@ class MariaDbAcademicSourceIT {
         var source =
                 source(
                         STUDENTS
-                                + " WHERE :students_since IS NULL OR 'id-1' IN"
+                                + " WHERE :students_since IS NULL OR 'id''1' IN"
                                 + " (:pending_student_ids)",
                         ENROLLMENTS + " WHERE :enrollments_since IS NULL");
         var cutoff = Instant.parse("2026-01-01T00:00:00Z");
         List<AcademicRecord> rows = new ArrayList<>();
         source.extract(
-                new SourceWindow(cutoff, cutoff, cutoff, List.of("id-1"), List.of()), rows::add);
+                new SourceWindow(cutoff, cutoff, cutoff, List.of("outro", "id'1"), List.of()),
+                rows::add);
         assertThat(rows).hasSize(1);
         rows.clear();
         source.extract(new SourceWindow(cutoff, cutoff, cutoff, List.of(), List.of()), rows::add);
@@ -127,14 +128,25 @@ class MariaDbAcademicSourceIT {
 
     @Test
     void readsJsonDisabilityListsWithoutCoercingMalformedValues() throws Exception {
-        for (String input : List.of("[0,2]", "[]", "[0,-1]", "[999999999999999999999]")) {
+        for (String input :
+                List.of(
+                        " [ 00,\t2,2 ] ",
+                        "[ \t]",
+                        "7",
+                        "[0",
+                        "[0,-1]",
+                        "[1,]",
+                        "[,1]",
+                        "[0,,1]",
+                        "[0,\u00a01]",
+                        "[2147483648]")) {
             var source = source(STUDENTS.replace("JSON_ARRAY(0)", "'" + input + "'"), ENROLLMENTS);
             List<AcademicRecord> rows = new ArrayList<>();
             source.extract(rows::add);
             Object value = rows.getFirst().values().get("tiposDeficiencia");
-            if (input.equals("[0,2]")) {
-                assertThat(value).isEqualTo(List.of(0, 2));
-            } else if (input.equals("[]")) {
+            if (input.equals(" [ 00,\t2,2 ] ")) {
+                assertThat(value).isEqualTo(List.of(0, 2, 2));
+            } else if (input.equals("[ \t]")) {
                 assertThat(value).isEqualTo(List.of());
             } else {
                 assertThat(value).isEqualTo(input);
