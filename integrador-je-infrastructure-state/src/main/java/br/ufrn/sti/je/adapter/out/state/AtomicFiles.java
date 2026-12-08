@@ -146,14 +146,13 @@ class AtomicFiles {
     }
 
     static ProcessBuilder isolate(Path directory) {
+        // O namespace do Windows localiza o utilitário do sistema mesmo que o processo
+        // tenha recebido outro SystemRoot ou PATH. O ponto indica a pasta recém-criada.
         return new ProcessBuilder(
-                        Path.of(
-                                        System.getenv().getOrDefault("SystemRoot", "C:/Windows"),
-                                        "System32",
-                                        "icacls.exe")
-                                .toString(),
-                        directory.toString(),
+                        "\\\\?\\GLOBALROOT\\SystemRoot\\System32\\icacls.exe",
+                        ".",
                         "/inheritance:r")
+                .directory(directory.toFile())
                 .redirectOutput(ProcessBuilder.Redirect.DISCARD);
     }
 

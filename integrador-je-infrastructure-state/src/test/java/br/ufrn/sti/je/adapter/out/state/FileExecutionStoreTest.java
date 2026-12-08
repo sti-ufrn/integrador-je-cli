@@ -92,8 +92,14 @@ class FileExecutionStoreTest {
             windows.root(path);
             acls.add(List.of(entry));
             windows.directory(path);
-            assertThat(AtomicFiles.isolate(path).command())
-                    .endsWith(path.toString(), "/inheritance:r");
+            Path folder = path.resolve("pasta com espaços");
+            var isolate = AtomicFiles.isolate(folder);
+            assertThat(isolate.directory()).isEqualTo(folder.toFile());
+            assertThat(isolate.command())
+                    .containsExactly(
+                            "\\\\?\\GLOBALROOT\\SystemRoot\\System32\\icacls.exe",
+                            ".",
+                            "/inheritance:r");
             assertThatThrownBy(() -> files.aclView(path)).isInstanceOf(IOException.class);
             acls.add(List.of(foreign));
             acls.add(List.of(foreign));

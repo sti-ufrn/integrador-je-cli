@@ -20,12 +20,15 @@ import java.sql.Timestamp;
 import java.sql.Types;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.regex.Pattern;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -46,6 +49,8 @@ import org.springframework.util.ClassUtils;
  */
 public final class JdbcAcademicSource implements AcademicSource {
     private static final String SOURCE_REFERENCE = "__source_reference";
+    private static final Pattern EMPTY_CODES = Pattern.compile("\\[\\s*\\]");
+    private static final Pattern CODE_ITEM = Pattern.compile("\\s*([0-9]+)\\s*");
     private final SourceSettings settings;
     private final SourceDialect dialect;
     private final Map<Endpoint, String> queries = new EnumMap<>(Endpoint.class);
@@ -361,21 +366,26 @@ public final class JdbcAcademicSource implements AcademicSource {
 
     private static Object parseCodes(String text) {
         String value = text.trim();
-        if (!value.matches("\\[\\s*(?:[0-9]+\\s*(?:,\\s*[0-9]+\\s*)*)?\\]")) {
+        if (!value.startsWith("[") || !value.endsWith("]")) {
             return text;
         }
-        String contents = value.substring(1, value.length() - 1).trim();
-        if (contents.isEmpty()) {
-            return java.util.List.of();
+        if (EMPTY_CODES.matcher(value).matches()) {
+            return List.of();
         }
+        var codes = new ArrayList<Integer>();
+        String contents = value.substring(1, value.length() - 1);
         try {
-            return java.util.Arrays.stream(contents.split(","))
-                    .map(String::trim)
-                    .map(Integer::valueOf)
-                    .toList();
+            for (String item : contents.split(",", -1)) {
+                var match = CODE_ITEM.matcher(item);
+                if (!match.matches()) {
+                    return text;
+                }
+                codes.add(Integer.parseInt(item, match.start(1), match.end(1), 10));
+            }
         } catch (NumberFormatException exception) {
             return text;
         }
+        return List.copyOf(codes);
     }
 
     /** Verifica explicitamente se uma conexão com a origem pode ser estabelecida. */
