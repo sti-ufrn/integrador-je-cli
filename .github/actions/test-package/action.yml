@@ -1,0 +1,79 @@
+name: Testar os ZIPs nativos
+description: Extrai o ZIP e simula uma carga fictícia em um PostgreSQL local ao runner.
+inputs:
+  platform:
+    description: Plataforma do runtime
+    required: true
+  from-draft:
+    description: Baixar e testar os arquivos aprovados do rascunho
+    default: 'false'
+  digests:
+    description: SHA-256 dos anexos aprovados, em JSON
+    default: ''
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: '3.13'
+    - if: inputs.from-draft == 'true'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        APPROVED_DIGESTS: ${{ inputs.digests }}
+        PLATFORM: ${{ inputs.platform }}
+      run: |
+        set -euo pipefail
+        mkdir -p target
+        cd target
+        base="integrador-je-cli-${GITHUB_REF_NAME#v}"
+        archives=("$base.zip" "$base-$PLATFORM-jre25.zip")
+        gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" -p "${archives[0]}" -p "${archives[1]}"
+        python - "${archives[@]}" <<'PY'
+        import hashlib, json, os, sys
+        from pathlib import Path
+        approved = json.loads(os.environ["APPROVED_DIGESTS"])
+        for name in sys.argv[1:]:
+            if hashlib.sha256(Path(name).read_bytes()).hexdigest() != approved[name]:
+                sys.exit(f"SHA-256 divergente: {name}")
+        PY
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: '25'
+        cache-jdk: 'false'
+    - if: inputs.from-draft != 'true' && runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        & .\mvnw.cmd -B '-DskipTests' clean package
+        exit $LASTEXITCODE
+    - if: inputs.from-draft != 'true' && runner.os != 'Windows'
+      shell: bash
+      run: ./mvnw -B -DskipTests clean package
+    - if: inputs.from-draft != 'true'
+      shell: bash
+      env:
+        PLATFORM: ${{ inputs.platform }}
+      run: |
+        set -euo pipefail
+        python scripts/build/distribution.py portable
+        python scripts/build/distribution.py "$PLATFORM"
+    - if: runner.os == 'macOS'
+      shell: bash
+      run: |
+        brew list postgresql@17 >/dev/null 2>&1 || brew install postgresql@17
+        echo "PG_BIN=$(brew --prefix postgresql@17)/bin" >> "$GITHUB_ENV"
+    - if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        $pg = Get-ChildItem "$env:ProgramFiles\PostgreSQL\*\bin\initdb.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+        if (!$pg) { throw 'PostgreSQL indisponível na imagem Windows' }
+        "PG_BIN=$($pg.DirectoryName)" >> $env:GITHUB_ENV
+    - shell: bash
+      env:
+        PLATFORM: ${{ inputs.platform }}
+      run: |
+        set -euo pipefail
+        version=$(python -c 'import xml.etree.ElementTree as e; print(e.parse("pom.xml").findtext("{*}version"))')
+        archive=target/integrador-je-cli-$version
+        python scripts/test/package_smoke.py "$archive.zip" "$archive-$PLATFORM-jre25.zip"

@@ -17,5 +17,5 @@ python3 scripts/quality/secrets.py
 ./mvnw -Psupply-chain license:aggregate-add-third-party
 python3 scripts/quality/licenses.py
 ./mvnw -Pdependency-security dependency-check:aggregate
-./scripts/build/bundle.sh --from-build
+JE_BUNDLE_SBOM=1 ./scripts/build/bundle.sh --from-build
 exec python3 scripts/quality/quality_gate.py release

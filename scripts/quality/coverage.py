@@ -2,6 +2,7 @@
 """Bloqueia cobertura global e diferencial abaixo dos limites do projeto."""
 import fnmatch
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -19,10 +20,14 @@ def git(*args):
 
 
 def changed_lines():
-    local_develop = subprocess.run(['git', '-C', str(ROOT), 'show-ref', '--verify', '--quiet',
-                                    'refs/heads/develop'], check=False)
-    develop = 'refs/heads/develop' if local_develop.returncode == 0 else 'refs/remotes/origin/develop'
-    base = git('merge-base', develop, 'HEAD')
+    ref = os.environ.get('JE_COVERAGE_BASE')
+    if ref:
+        base = git('rev-parse', '--verify', ref + '^{tree}')
+    else:
+        local = subprocess.run(['git', '-C', str(ROOT), 'show-ref', '--verify', '--quiet',
+                                'refs/heads/develop'], check=False)
+        develop = 'refs/heads/develop' if local.returncode == 0 else 'refs/remotes/origin/develop'
+        base = git('merge-base', develop, 'HEAD')
     changed = {}
     current = None
     for line in git('diff', '--no-ext-diff', '--unified=0', base, '--', '*.java').splitlines():
