@@ -1,0 +1,54 @@
+name: CI
+on:
+  pull_request:
+    branches: [develop, main, 'release/**', 'hotfix/**']
+  push:
+    branches: [develop, main]
+  merge_group:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  qa:
+    name: Build e QA
+    if: github.repository == 'sti-ufrn/integrador-je-cli' && github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-qa
+      - name: Validar workflows com actionlint
+        run: |
+          file="$RUNNER_TEMP/actionlint.tar.gz"
+          curl -qfsSL --retry 3 -o "$file" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $file" | sha256sum -c -
+          tar xzf "$file" -C "$RUNNER_TEMP/qa-bin" actionlint
+          actionlint
+      - name: Build e testes com PostgreSQL, MariaDB e JE simulado
+        env:
+          JE_COVERAGE_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: |
+          if [[ "$JE_COVERAGE_BASE" == 0000000000000000000000000000000000000000 ]]; then
+            JE_COVERAGE_BASE=$(git hash-object -t tree -w /dev/null)
+          fi
+          ./scripts/test/standard.sh
+      - if: always()
+        run: |
+          if [[ -f target/changed-coverage/summary.md ]]; then cat target/changed-coverage/summary.md >> "$GITHUB_STEP_SUMMARY"; fi
+  windows:
+    name: Distribuição Windows
+    if: github.repository == 'sti-ufrn/integrador-je-cli' && github.event.repository.visibility == 'public'
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/test-package
+        with:
+          platform: windows-x64
