@@ -1,0 +1,27 @@
+{
+  "coverage": {
+    "branches": 0.8,
+    "lines": 0.9,
+    "changedLines": 0.95,
+    "changedBranches": 0.9
+  },
+  "maintainability": {
+    "complexityViolations": 0,
+    "duplicateBlocks": 0,
+    "maxJavaFileLines": 500,
+    "maxModuleJavaFiles": 200
+  },
+  "mutation": {
+    "score": 0.8
+  },
+  "vulnerabilities": {
+    "critical": 0,
+    "high": 0
+  },
+  "scaMaxAgeHours": 24,
+  "staticFindings": {
+    "checkstyle": 0,
+    "pmd": 0,
+    "spotbugs": 0
+  }
+}

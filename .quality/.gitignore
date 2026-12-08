@@ -1,0 +1,6 @@
+runs/
+state/
+backups/
+audit.json
+installation.json
+baseline.candidate.json

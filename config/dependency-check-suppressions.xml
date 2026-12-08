@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <suppress>
+        <notes>
+            spring-boot-jarmode-tools 4.1.2 executa comandos de empacotamento do JAR.
+            Estes dois CPEs identificam extensões de IDE para Eclipse e VS Code.
+            Referência: https://spring.io/security/cve-2022-31691/
+        </notes>
+        <sha1>5abf13050d0e53b72ef0e73864b689259f1143ed</sha1>
+        <cpe>cpe:/a:vmware:spring_tools:4.1.2</cpe>
+        <cpe>cpe:/a:vmware:spring_boot_tools:4.1.2</cpe>
+    </suppress>
+</suppressions>

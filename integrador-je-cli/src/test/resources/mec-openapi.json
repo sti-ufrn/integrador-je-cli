@@ -1,0 +1,168 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Recebimento de dados - Jornada do Estudante API",
+    "description": "Documentação da API de recebimento de dados para a Jornada do Estudante",
+    "license": {
+      "name": "Apache 2.0",
+      "url": "http://springdoc.org"
+    },
+    "version": "v1"
+  },
+  "servers": [
+    {
+      "url": "https://hmg-jornadadoestudante.mec.gov.br",
+      "description": "Generated server url"
+    }
+  ],
+  "security": [
+    {
+      "bearer-jwt": []
+    }
+  ],
+  "paths": {
+    "/api/v1/recebimento/matriculas": {
+      "post": {
+        "tags": [
+          "integrador"
+        ],
+        "summary": "Adiciona ou atualiza as matrículas dos estudantes",
+        "operationId": "storeMatriculas",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/MatriculaRecebimentoDto"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/recebimento/estudantes": {
+      "post": {
+        "tags": [
+          "integrador"
+        ],
+        "summary": "Adiciona ou atualiza os dados dos estudantes",
+        "operationId": "storeEstudantes",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/EstudanteRecebimentoDto"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "MatriculaRecebimentoDto": {
+        "type": "object",
+        "properties": {
+          "cpfEstudante": {
+            "type": "string"
+          },
+          "identificadorCurso": {
+            "type": "string"
+          },
+          "identificadorMatricula": {
+            "type": "string"
+          },
+          "turno": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "situacaoVinculo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "resultadoBiopsicossocial": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dataMatricula": {
+            "type": "string",
+            "format": "date"
+          },
+          "dataSituacaoVinculo": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "EstudanteRecebimentoDto": {
+        "type": "object",
+        "properties": {
+          "cpfEstudante": {
+            "type": "string"
+          },
+          "nomeCivilEstudante": {
+            "type": "string"
+          },
+          "nomeSocialEstudante": {
+            "type": "string"
+          },
+          "nomeMae": {
+            "type": "string"
+          },
+          "municipioResidenciaEstudante": {
+            "type": "string"
+          },
+          "racaCor": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sexo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dataAtualizacaoCadastro": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "tiposDeficiencia": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "uniqueItems": true
+          },
+          "dataNascimentoEstudante": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearer-jwt": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}

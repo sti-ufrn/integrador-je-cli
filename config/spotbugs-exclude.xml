@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter>
+  <!-- SQL integral é configuração confiável do operador, sem interpolação de valores.
+       A transação READ ONLY e a credencial de leitura limitam efeitos; Parser recusa
+       múltiplos comandos. Responsável: manutenção do integrador; testes das origens suportadas. -->
+  <Match>
+    <Class name="br.ufrn.sti.je.adapter.out.source.jdbc.JdbcAcademicSource"/>
+    <Method name="withStatement"/>
+    <Bug pattern="SQL_PREPARED_STATEMENT_GENERATED_FROM_NONCONSTANT_STRING"/>
+  </Match>
+</FindBugsFilter>
