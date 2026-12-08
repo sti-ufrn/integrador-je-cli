@@ -3,7 +3,7 @@
     <parent>
         <groupId>br.ufrn.sti</groupId>
         <artifactId>integrador-je-parent</artifactId>
-        <version>1.0.0-SNAPSHOT</version>
+        <version>1.0.0</version>
     </parent>
     <artifactId>integrador-je-infrastructure-source</artifactId>
     <dependencies>

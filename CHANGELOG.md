@@ -6,6 +6,8 @@ e as versões seguem o [Versionamento Semântico 2.0.0](https://semver.org/lang/
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-08
+
 ### Adicionado
 
 - **Instalação.** ZIP universal para quem já tem Java 25 ou superior e ZIPs
@@ -42,4 +44,5 @@ e as versões seguem o [Versionamento Semântico 2.0.0](https://semver.org/lang/
   dados corrigidos na origem, um novo `run` relê as consultas.
   [Regras de envio e retomada](docs/submission-and-reconciliation.md).
 
-[Unreleased]: https://github.com/sti-ufrn/integrador-je-cli/commits/develop/
+[Unreleased]: https://github.com/sti-ufrn/integrador-je-cli/compare/v1.0.0...develop
+[1.0.0]: https://github.com/sti-ufrn/integrador-je-cli/releases/tag/v1.0.0
