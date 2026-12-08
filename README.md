@@ -17,15 +17,17 @@ matrículas e registra o resultado de cada lote para conferência.
 
 <!-- release:start -->
 A versão em preparação é **1.0.0-SNAPSHOT**, na branch `develop`.
-O ZIP e o checksum estarão disponíveis na [página de releases](https://github.com/sti-ufrn/integrador-je-cli/releases).
-<!--
-[Baixar o Integrador JE CLI v1.0.0](https://github.com/sti-ufrn/integrador-je-cli/releases/download/v1.0.0/integrador-je-cli-1.0.0.zip) · [Checksum SHA-256](https://github.com/sti-ufrn/integrador-je-cli/releases/download/v1.0.0/integrador-je-cli-1.0.0.zip.sha256)
--->
+Os downloads serão habilitados na [primeira release](https://github.com/sti-ufrn/integrador-je-cli/releases).
+Para usar Java já instalado, escolha o ZIP universal. As opções com Java embarcado
+são Windows x64, Linux x64 ou ARM64 e macOS Intel ou Apple Silicon.
 <!-- release:end -->
 
 O ZIP executável contém o wrapper, o JAR, o modelo de configuração e o guia
 de uso em `README.md`. O download **Code → Download ZIP** contém os fontes
 para [compilação local](#desenvolvimento-local).
+
+No Windows, extraia o pacote e execute `.\integrador-je.cmd --version` no PowerShell.
+Consulte o [primeiro uso](USAGE.md#primeiro-uso) para preparar o ambiente.
 
 No Linux ou macOS, coloque o ZIP e o checksum da mesma versão em uma pasta
 vazia. Em Linux com GNU coreutils, use `sha256sum -c` no primeiro comando.
@@ -39,7 +41,7 @@ shasum -a 256 -c integrador-je-cli-*.zip.sha256 &&
 
 ### Configurar e simular a primeira carga
 
-Use Java 25 e Bash. Copie o modelo de configuração uma vez, configure sua
+Escolha o ZIP com Java 25 para a plataforma ou use o ZIP universal com Java instalado. Copie o modelo de configuração uma vez, configure sua
 instituição e o acesso de leitura ao banco e forneça os dois SQLs. Os comandos
 abaixo validam a configuração e simulam a carga. O envio exige uma chamada
 separada a `run`. [Configuração e primeiro uso](USAGE.md#primeiro-uso).
@@ -59,7 +61,7 @@ mkdir -p queries
 - Arquitetura Hexagonal e projeto Maven modular.
 - Spring JDBC para leitura PostgreSQL ou MariaDB e RestClient para comunicação com o JE.
 - Persistência de execuções em arquivos, com lock, snapshots e relatórios.
-- Bash nos pontos de entrada; Python 3 nos testes e nas verificações de qualidade.
+- Bash em Linux e macOS, inicializador CMD no Windows e Python 3 nos testes e no empacotamento.
 - Docker Compose para os bancos locais de desenvolvimento e integração.
 
 ## Dependências Institucionais
@@ -112,7 +114,8 @@ ao seu lado ou em `integrador-je-cli/target/`. Para configurar a instalação,
 siga o [primeiro uso](USAGE.md#primeiro-uso).
 
 Para integração e qualidade, instale Docker com Compose, Git, Python 3.9+
-e Gitleaks. Em Linux e macOS, o Maven Wrapper e os scripts de qualidade usam
+e Gitleaks. Para testar o pacote em Linux ou macOS, instale também `unzip`.
+Em Linux e macOS, o Maven Wrapper e os scripts de qualidade usam
 uma trava por checkout. O código 75 indica outro build em andamento.
 
 ### Bancos locais com Docker Compose
@@ -133,6 +136,9 @@ Os comandos usam apenas a configuração do Compose. O `.env` fica reservado ao 
 Na primeira inicialização, ambos criam o banco local `fixture`. Subir o Compose
 inicia apenas o banco. Os [testes de integração](#build-testes-e-qualidade) e
 a [homologação](#homologação-com-o-je) criam instâncias temporárias e carregam os dados necessários.
+O MariaDB desse Compose roda sem TLS. Para esse teste em loopback, use
+`jdbc:mariadb://127.0.0.1:<porta>/fixture?sslMode=disable`. Para acessar
+um banco institucional, use a URL e a configuração TLS fornecidas pelo DBA.
 
 ### Consultas e drivers JDBC
 
@@ -223,37 +229,46 @@ em `target/security/licenses.json`.
 
 ## Empacotamento
 
-Para distribuir o CLI, execute `./scripts/build/bundle.sh`. Além das ferramentas
-de compilação, o empacotamento usa `zip`, `unzip` e `sha256sum` ou `shasum`.
-O script executa `package.sh` e gera `target/integrador-je-cli-<versão>.zip` e
-o respectivo `.zip.sha256`. O README do pacote é uma cópia integral do [guia de uso](USAGE.md).
-O ZIP inclui o modelo de configuração e a pasta vazia `queries/`.
+O ZIP universal contém os inicializadores para Linux, macOS e Windows, o JAR,
+o guia de uso, o modelo de configuração e a pasta `queries/`. Para empacotar
+localmente e gerar uma variante a partir do mesmo JAR:
 
-O ensaio de release usa `bundle.sh --from-build` para empacotar o mesmo JAR
-conferido no SBOM. O script extrai o ZIP, compara o JAR com o original e testa
-o wrapper com uma configuração fictícia e duas consultas locais.
+```bash
+./scripts/build/bundle.sh
+python3 scripts/build/distribution.py linux-x64
+```
+
+As variantes aceitas são `linux-x64`, `linux-arm64`, `macos-x64`,
+`macos-arm64` e `windows-x64`. Os arquivos são gravados em `target/`, cada um
+com seu checksum SHA-256. A [lista de runtimes](config/temurin-25.json) fixa a
+versão do Eclipse Temurin, a origem e o SHA-256 por plataforma.
 
 ### Publicação pela STI
 
-1. Na preparação da versão, defina a versão estável nos POMs e execute
-   `./scripts/publish.py --prepare`. Inclua no fechamento da versão os links
-   que o comando gravou em *Primeiro uso*.
-2. Após o fechamento, use um checkout limpo no mesmo commit de `main` e da
-   tag publicada no GitHub. Use o GitHub CLI (`gh`) autenticado com permissão
-   de escrita no repositório e as ferramentas do [ensaio de release](#build-testes-e-qualidade).
-3. Para **publicar** a release, informe a tag e o caminho do cache compartilhado
-   da NVD. Exporte `NVD_API_KEY` no ambiente se usar a chave institucional.
+1. Em PRs e alterações em `develop` e `main`, o workflow [CI](.github/workflows/ci.yml)
+   executa o QA com bancos locais e verifica a distribuição no Windows.
+2. Para ensaiar sem publicar, escolha **Release → Run workflow** na branch
+   institucional de desenvolvimento, release, hotfix ou produção. O ensaio
+   testa as cinco plataformas e aceita `SNAPSHOT`. A análise de dependências
+   usa o secret institucional `NVD_API_KEY` disponível para o repositório
+   e o diretório temporário do runner.
+3. Na branch `release/X.Y.Z`, ajuste a versão do POM raiz e as referências
+   ao POM pai nos módulos, feche a entrada no changelog e prepare os links
+   com `python3 scripts/publish.py prepare v1.0.0` (substitua pela versão).
+   Após integrar por PR em `main`, a tag `vX.Y.Z` no commit integrado aciona o
+   [workflow de release](.github/workflows/release.yml). O retorno das mudanças
+   a `develop` segue o [Git Flow do projeto](CONTRIBUTING.md#git-flow-e-fechamento-de-versão).
+4. O ensaio de release inclui o inventário CycloneDX do JAR no pacote base.
+   O workflow monta os cinco ZIPs a partir desse pacote, confere cada um no
+   sistema de destino e publica ZIPs, checksums e `bom.json`. Em caso de
+   interrupção, a repetição do workflow recupera o pacote base do rascunho.
+   A versão, o commit, os nomes e os hashes precisam corresponder.
 
-```bash
-MAVEN_ARGS='-DdataDirectory=/caminho/base/.analysis-cache/dependency-check' ./scripts/publish.py v1.0.0
-```
-
-O comando bloqueia versões `SNAPSHOT`, confere os links e executa o ensaio.
-Guarda o par aprovado e seus hashes em `.quality/state/publications/<tag>/<commit>/`,
-fora do Git. Publica o rascunho após conferir o SHA-256 dos dois anexos no GitHub.
-Se o envio parar, repita o comando no mesmo checkout. Ele reutiliza o pacote
-aprovado e envia apenas os anexos ausentes. Se houver divergência, confira
-o rascunho e a cópia local antes de tentar novamente.
+Os jobs usam runners padrão e exigem que o repositório institucional seja
+público. Os anexos ficam na GitHub Release. Os workflows dispensam tokens
+pessoais e usam apenas dados fictícios nos testes. Proteja `main`, `develop`
+e as tags `v*` nas regras do repositório. As verificações para contribuidores
+estão no [guia de contribuição](CONTRIBUTING.md).
 
 ### Execução direta do JAR
 

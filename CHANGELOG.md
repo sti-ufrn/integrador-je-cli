@@ -15,7 +15,8 @@ A primeira versão pública está em preparação como `1.0.0-SNAPSHOT`.
   ler a configuração ou acessar a rede.
 - **Origem acadêmica.** Leitura em snapshot de PostgreSQL ou MariaDB, com uma
   consulta de estudantes e outra de matrículas. Os drivers dos dois bancos
-  acompanham o executável. A instituição pode configurar um driver JDBC externo.
+  acompanham o executável. A instituição pode configurar outra versão do
+  driver para um desses bancos.
 - **Validação e envio.** Simulação local, validação dos registros e envio à
   Jornada do Estudante em lotes de até 100 registros, começando pelos estudantes.
   Paralelismo e intervalo global configuráveis em `run` e `resume`.
@@ -28,6 +29,8 @@ A primeira versão pública está em preparação como `1.0.0-SNAPSHOT`.
   cortes e pendências. `resume` continua os lotes preparados após interrupções.
   Correções na origem entram em nova carga. Tentativas incertas permanecem no
   histórico e os relatórios permitem acompanhar a conferência em chamado externo.
+- **CI e releases.** QA em PRs e validação das distribuições para Windows, Linux e macOS.
+  O workflow de release publica ZIP universal, cinco variantes com Temurin 25, checksums e SBOM.
 - **Distribuição.** JAR executável com Java 25, Maven Wrapper para construir a
   partir do código-fonte e documentação do contrato de dados. O guia de uso
   acompanha o ZIP como README e inclui cenários de diagnóstico, simulação, envio

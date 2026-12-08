@@ -10,7 +10,7 @@ consulte o [site da STI/UFRN](https://sti.ufrn.br/).
 ## Desenvolvimento
 
 1. Prepare os requisitos descritos no [README](README.md#desenvolvimento-local).
-2. Crie uma branch a partir de `develop` para a alteração.
+2. Crie uma branch `feature/<nome>` a partir de `develop` para a alteração.
 3. Faça uma mudança focada e inclua testes quando forem necessários para verificar
    o comportamento.
 4. Execute `./scripts/test/standard.sh` e registre o resultado, incluindo eventuais
@@ -24,7 +24,49 @@ consulte o [site da STI/UFRN](https://sti.ufrn.br/).
 6. Ao enviar uma proposta de alteração, direcione-a a `develop` e explique o
    problema, a solução e como ela foi validada.
 
-O projeto segue Git Flow, Conventional Commits e versionamento semântico.
+### Verificações do pull request
+
+Abra o PR para `develop`, inclusive a partir de um fork. A CI roda novamente
+a cada atualização. **Build e QA** compila, executa os testes de unidade e de
+integração em PostgreSQL e MariaDB com JE simulado, mede a cobertura da
+alteração e verifica a qualidade e a presença de segredos. **Distribuição
+Windows** extrai e executa os pacotes com e sem Java e confere os relatórios.
+Os jobs de PR têm acesso de leitura. Contribuidores podem acompanhar falhas
+na aba *Checks* e enviar a correção na mesma branch. O GitHub pode pedir a
+um mantenedor que libere a primeira execução de um colaborador externo.
+
+Os dois checks são obrigatórios nas regras de `develop` e `main`.
+O ensaio completo da release acrescenta PIT,
+SBOM, licenças, NVD e testes nativos dos cinco pacotes.
+
+### Git Flow e fechamento de versão
+
+- **Desenvolvimento.** `develop` mantém a próxima versão em `-SNAPSHOT`.
+  As funcionalidades entram por PR de `feature/*` para `develop`.
+- **Release.** Abra `release/X.Y.Z` a partir de `develop`. Nela, ajuste
+  a versão do POM raiz e a referência ao pai nos módulos, feche a seção da
+  versão no changelog e gere os links de download. Rode o ensaio completo e
+  abra um PR para `main`. Preserve a ancestralidade entre as branches de
+  longa duração com merge commit. No fechamento, marque o commit integrado
+  em `main` com `vX.Y.Z` e abra o PR de retorno de `main` para `develop`.
+  Ajuste a versão de desenvolvimento para o próximo `-SNAPSHOT`.
+  [Ensaio e publicação](README.md#publicação-pela-sti).
+- **Correção urgente.** Abra `hotfix/<nome>` a partir de `main`. Prepare e
+  teste a versão de correção, integre-a em `main`, marque o commit publicado
+  e leve a correção a `develop` e a qualquer release em preparação.
+
+### Suporte a outra família de bancos
+
+Implemente `SourceDialect` no módulo `integrador-je-infrastructure-source`
+e registre a seleção pela URL JDBC em `ComponentFactory` do módulo
+`integrador-je-cli`. Cubra leitura em snapshot, parâmetros, aliases e
+tipos retornados pelos dois SQLs com testes de integração no banco.
+Para usar outra versão do driver de um banco já suportado, siga o
+[guia de configuração](USAGE.md#usar-um-driver-jdbc-externo).
+
+### Convenções
+
+O projeto segue Conventional Commits e versionamento semântico.
 Escreva a documentação e as mensagens de commit em português brasileiro. Use
 inglês nos nomes de arquivos, diretórios e identificadores de código.
 

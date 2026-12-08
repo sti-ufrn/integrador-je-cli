@@ -16,18 +16,31 @@ estudantes e depois os vínculos de matrícula. Cada execução gera um relatór
 
 ## Primeiro uso
 
-Use Bash e Java 25 em Linux ou macOS. Extraia o ZIP executável em uma pasta
-própria e abra um terminal nessa pasta. O wrapper procura Java em
-`JAVA_HOME/bin/java`. Se `JAVA_HOME` estiver vazio, procura no `PATH` e nas
-instalações conhecidas do sistema. Se a versão indicada for incompatível,
-ajuste `JAVA_HOME` para a pasta que contém `bin/java`. Se o extrator tiver
-removido a permissão de execução do wrapper, use `chmod +x integrador-je`.
+Escolha o ZIP com JRE 25 da sua plataforma para executar sem instalar Java.
+Há pacotes para Linux x64 ou ARM64 com glibc, macOS Intel ou Apple Silicon e
+Windows x64. O ZIP universal usa o Java 25 ou superior instalado na máquina.
+Extraia o pacote em uma pasta própria com permissão de escrita.
+
+O inicializador procura primeiro o Java em `jre-25/` ao lado do JAR, inclusive
+no layout `Contents/Home` do macOS. Depois verifica `JAVA_HOME` e `PATH`.
+Em Linux e macOS, abra um terminal nessa pasta e execute:
 
 ```bash
 ./integrador-je --version
 test -e .env || (umask 077 && cp .env.example .env)
-mkdir -p queries
 ```
+
+No Windows, abra o PowerShell na pasta extraída:
+
+```powershell
+.\integrador-je.cmd --version
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+.\integrador-je.cmd run --help
+```
+
+Use `.\integrador-je.cmd` nos demais exemplos do guia. Para preservar os bits
+de execução no Linux e macOS, extraia o ZIP com `unzip` ou com o utilitário
+de arquivos do sistema.
 
 Preencha o `.env` e forneça dois SQLs da sua instituição. O modelo aponta
 para a homologação do MEC. Confira a instituição e o destino a cada instalação.
@@ -271,30 +284,68 @@ representada por `NULL`. Compare IDs como texto e inclua as pendências mesmo
 fora do corte, além dos titulares das matrículas selecionadas. Verifique na
 origem como a seleção trata transações confirmadas depois da leitura.
 
-Os drivers de PostgreSQL e MariaDB acompanham o JAR. Para testar uma versão
-externa compatível, exporte `LOADER_PATH` no ambiente do processo e indique a
-classe correspondente. Por exemplo, com o JAR do driver fornecido pela instituição:
+### Usar um driver JDBC externo
+
+PostgreSQL e MariaDB já funcionam com os drivers incluídos no ZIP. Para usar
+uma versão específica do driver, obtenha o JAR do fornecedor, confira seu
+checksum e salve-o em uma pasta legível pela conta que executa o CLI. No
+`.env` da instalação, configure a URL e a classe para **uma** das origens:
+
+| Banco | Exemplo de `SOURCE_JDBC_URL` | `SOURCE_DRIVER_CLASS_NAME` |
+| --- | --- | --- |
+| PostgreSQL | `jdbc:postgresql://localhost:5432/academico` | `org.postgresql.Driver` |
+| MariaDB | `jdbc:mariadb://localhost:3306/academico` | `org.mariadb.jdbc.Driver` |
+
+Defina `LOADER_PATH` na sessão que iniciará o wrapper, ou no ambiente do
+serviço agendado. O inicializador Java lê esse caminho antes de o CLI abrir
+o `.env`. Estes exemplos usam um JAR do PostgreSQL salvo com o nome
+`postgresql.jar`. Para MariaDB, substitua o caminho pelo do respectivo JAR.
+
+**Linux ou macOS**
 
 ```bash
-LOADER_PATH=/opt/drivers/postgresql.jar SOURCE_DRIVER_CLASS_NAME=org.postgresql.Driver \
-  ./integrador-je validate --connect-source
+export LOADER_PATH="/opt/drivers/postgresql.jar"
+./integrador-je validate --connect-source
 ```
 
-`LOADER_PATH` é lido antes do `.env`. O CLI também aceita `JE_BATCH_SIZE`
+**Windows (PowerShell)**
+
+```powershell
+$env:LOADER_PATH = (Resolve-Path 'C:\drivers\postgresql.jar').Path
+.\integrador-je.cmd validate --connect-source
+```
+
+`validate --connect-source` verifica o acesso ao banco. Depois, use
+`run --dry-run` para verificar a leitura e os tipos retornados pelas duas
+consultas. Para voltar ao driver incluído, remova `LOADER_PATH` do ambiente
+e a configuração opcional `SOURCE_DRIVER_CLASS_NAME` do `.env`.
+
+O CLI implementa os dialetos PostgreSQL e MariaDB. Usar outra família de
+bancos, como SQL Server ou Oracle, exige implementar o respectivo dialeto
+no integrador. A troca do JAR só substitui o driver de uma origem suportada.
+
+### Outros parâmetros de execução
+
+O CLI também aceita `JE_BATCH_SIZE`
 (1 a 100, padrão 100), `SOURCE_FETCH_SIZE` (padrão 500),
 `SOURCE_TIMEOUT_SECONDS` (60), `JE_HTTP_TIMEOUT` (30s) e `JE_TOKEN_VALIDITY`
 (até 3h, limitada pela expiração informada pelo JWT). [Avisos de terceiros](THIRD_PARTY_NOTICES.md).
 
 ## Operação e Persistência
 
-Use um sistema de arquivos POSIX com travas e substituição atômica. A pasta
+Em Linux e macOS, use um sistema de arquivos POSIX com travas e substituição atômica. A pasta
 de estado pode ser gravável por um grupo de confiança (770 ou 2770). O CLI
 recusa escrita pública e protege as execuções com uma trava. Subdiretórios
 privados e arquivos de estado usam permissões 700 e 600. Opere o mesmo
 histórico com a mesma conta e mantenha backup. Os lotes e respostas HTTP
 podem conter dados pessoais. Defina acesso e retenção antes da primeira carga.
 
-Para compartilhar os quatro relatórios derivados com uma equipe, prepare
+No Windows, use um volume NTFS local e execute com a mesma conta. O CLI cria
+a pasta do histórico com ACL privada, força a gravação do arquivo e substitui
+o manifesto atomicamente. Diretórios de histórico preexistentes precisam ter
+acesso restrito a essa conta.
+
+Em sistemas POSIX, para compartilhar os quatro relatórios derivados com uma equipe, prepare
 `JE_STATE_DIR/reports` com o grupo autorizado e permissão 750. O grupo precisa
 conseguir atravessar os diretórios anteriores. As cópias em `reports/<uuid>/`
 têm permissão 640. As evidências em `errors/` ficam com o operador.
