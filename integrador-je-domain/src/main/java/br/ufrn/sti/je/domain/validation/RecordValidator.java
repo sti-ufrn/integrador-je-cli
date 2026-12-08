@@ -8,6 +8,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -16,7 +17,7 @@ import java.util.regex.Pattern;
 public final class RecordValidator {
     private static final Set<String> OPTIONAL =
             Set.of("nomeSocialEstudante", "nomeMae", "municipioResidenciaEstudante");
-    private static final Pattern NAME = Pattern.compile("[\\p{L}\\p{M}'-]+(?: [\\p{L}\\p{M}'-]+)+");
+    private static final Pattern NAME_PART = Pattern.compile("[\\p{L}\\p{M}'-]+");
     private static final Pattern ENROLLMENT_ID =
             Pattern.compile("[\\p{L}0-9 \"ª°º*'(),.:/&-]{1,24}");
     private static final Pattern TIMESTAMP =
@@ -104,10 +105,13 @@ public final class RecordValidator {
     }
 
     private static boolean validName(Object value) {
-        return value instanceof String text
-                && text.length() >= 3
-                && text.codePointCount(0, text.length()) <= 100
-                && NAME.matcher(text).matches();
+        if (!(value instanceof String text)
+                || text.length() < 3
+                || text.codePointCount(0, text.length()) > 100) {
+            return false;
+        }
+        String[] parts = text.split(" ", -1);
+        return parts.length >= 2 && Arrays.stream(parts).allMatch(NAME_PART.asMatchPredicate());
     }
 
     private static boolean digits(Object value, int min, int max) {

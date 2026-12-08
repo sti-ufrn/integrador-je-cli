@@ -82,6 +82,26 @@ class RecordValidatorTest {
     }
 
     @Test
+    void acceptsUnicodeNamePartsSeparatedBySingleSpaces() {
+        var data = student();
+        for (String name :
+                List.of("Jose\u0301 da Silva", "- '", "\u0301 A", "𐐀".repeat(98) + " A")) {
+            data.put("nomeCivilEstudante", name);
+            assertThat(validator.validate(new AcademicRecord(Endpoint.STUDENTS, data))).isEmpty();
+        }
+    }
+
+    @Test
+    void rejectsEmptyNamePartsAndOtherSeparators() {
+        var data = student();
+        for (String name : List.of(" A B", "A B ", "A  B", "A\tB", "A\u00a0B", "A B’C")) {
+            data.put("nomeCivilEstudante", name);
+            assertThat(validator.validate(new AcademicRecord(Endpoint.STUDENTS, data)))
+                    .containsExactly(new ValidationIssue("nomeCivilEstudante", "INVALID_VALUE"));
+        }
+    }
+
+    @Test
     void comparesUpdateInUtcBeforeConvertingToMilliseconds() {
         var data = student();
         String field = "dataAtualizacaoCadastro";
