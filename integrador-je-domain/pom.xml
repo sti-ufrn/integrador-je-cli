@@ -3,7 +3,7 @@
     <parent>
         <groupId>br.ufrn.sti</groupId>
         <artifactId>integrador-je-parent</artifactId>
-        <version>1.0.0</version>
+        <version>1.0.1</version>
     </parent>
     <artifactId>integrador-je-domain</artifactId>
     <properties><mutation.threshold>90</mutation.threshold></properties>
